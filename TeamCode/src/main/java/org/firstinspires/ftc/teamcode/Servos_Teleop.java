@@ -116,7 +116,7 @@ public class Servos_Teleop extends LinearOpMode
                 robot.setNectarPower(0);
             }
 
-            if (gamepad1.circleWasPressed()) {
+            if (gamepad1.circle) {
                 robot.setServoPower(1.0);
             }
             else {

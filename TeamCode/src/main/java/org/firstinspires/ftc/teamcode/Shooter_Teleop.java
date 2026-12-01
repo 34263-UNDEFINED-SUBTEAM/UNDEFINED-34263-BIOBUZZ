@@ -116,7 +116,7 @@ public class Shooter_Teleop extends LinearOpMode
             }
             robot.setIntakePower(intakePower);
             telemetry.addData("Intake", intakePower);
-            if (gamepad2.circleWasPressed() && (turretpower_update == false)) {
+            if (gamepad2.circle && (turretpower_update == false)) {
                 turretpower_update = true;
                 if (turretPower>=0.2){
                     turretPower-=0.1;
@@ -126,7 +126,7 @@ public class Shooter_Teleop extends LinearOpMode
                     turretPower=1;
                 }
             }
-            if (gamepad2.circleWasReleased()){
+            if (gamepad2.circle == false){
                 turretpower_update = false;
             }
             double turret_on = -gamepad2.left_stick_y;
@@ -155,7 +155,7 @@ public class Shooter_Teleop extends LinearOpMode
                 robot.setNectarPower(0);
             }
 
-            if (gamepad1.circleWasPressed()) {
+            if (gamepad1.circle) {
                 robot.setServoPower(1.0);
             }
             else {
