@@ -11,7 +11,9 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
@@ -27,7 +29,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
  */
 
 @TeleOp(name ="Tele-Op + Limelight")
-public class Limelight_Tele_Op extends LinearOpMode
+public class  Limelight_Tele_Op extends LinearOpMode
 {
     final double SAFE_DRIVE_SPEED   = 1.0 ; // Adjust this to your robot and your driver.  Slower usually means more accuracy.  Max value = 1.0
     final double SAFE_STRAFE_SPEED  = 1.0 ; // Adjust this to your robot and your driver.  Slower usually means more accuracy.  Max value = 1.0
@@ -50,6 +52,8 @@ public class Limelight_Tele_Op extends LinearOpMode
     private Limelight3A limelight;
     private IMU imu;
 
+    private CRServo myServo;
+
 
     @Override public void runOpMode()
     {
@@ -64,6 +68,14 @@ public class Limelight_Tele_Op extends LinearOpMode
         imu.initialize(new IMU.Parameters(revHubOrientationOnRobot));
         // Read and display sensor data
         limelight.start();
+        myServo = hardwareMap.get(CRServo.class, "left_intake_servo");
+        myServo = hardwareMap.get(CRServo.class, "right_intake_servo");
+        // If your servo is a continuous rotation servo:
+        myServo.setPower(0);
+
+        // OR if it's a standard positional servo (0.0 to 1.0):
+        // myServo.setPosition(power);
+
 
         // Wait for driver to press start
         while(opModeInInit()) {
@@ -74,6 +86,7 @@ public class Limelight_Tele_Op extends LinearOpMode
 
 
         }
+// The method you are calling:
 
 
         while (opModeIsActive())
@@ -93,6 +106,7 @@ public class Limelight_Tele_Op extends LinearOpMode
             double strafe = 0;
             double yaw    = (gamepad1.right_trigger - gamepad1.left_trigger) * SAFE_YAW_SPEED;       //  Rotate on right stick
             double intake = gamepad1.right_stick_x; // intake
+
 
             //  OR... For special conditions, Use the DPAD to make pure original motions
             if (gamepad1.left_bumper) {
@@ -157,6 +171,7 @@ public class Limelight_Tele_Op extends LinearOpMode
             //  Drive the wheels based on the desired axis motions
             robot.moveRobot(drive, strafe, yaw);
 
+
             // Gamepad 1. Up moves forward down moves backward. None stops it.
             double intakePower = -gamepad1.right_stick_y;
             if (Math.abs(intakePower) < 0.05) {
@@ -177,7 +192,7 @@ public class Limelight_Tele_Op extends LinearOpMode
             double turretPower = -gamepad2.right_stick_x;
             if (Math.abs(turretPower) < 0.05) {
                 if (Math.abs(turretPower) < 0.01) {
-                    turretPower = 0.09;
+                    turretPower = 0.0;
                 }
                 if (Math.abs(turretPower) < 0.02) {
                     turretPower = 0.02;
@@ -225,7 +240,7 @@ public class Limelight_Tele_Op extends LinearOpMode
                 robot.setNectarPower(0);
             }
 
-            if (gamepad1.circleWasPressed()) {
+            if (gamepad1.circle) {
                 robot.setServoPower(1.0);
             }
             else {
