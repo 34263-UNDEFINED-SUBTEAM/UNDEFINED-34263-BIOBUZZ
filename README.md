@@ -5,8 +5,4 @@ Team code goes in Team Code -> src/main -> java/org/firstinspires/ftc/teamcode.
 Everytime you want to push code, you should click the button for pushing code.
 
 ## Presentation
-presentation here
-
-## Programming Error Documentation
-
-Siddarth Palvai: SparkFunOTOS and sensor.otos is not defined
+https://docs.google.com/presentation/d/1rWzPgPCQbEDuCWQMQABNy0ZgPyM4I202fLaFhxVDx5k/edit?usp=sharing
