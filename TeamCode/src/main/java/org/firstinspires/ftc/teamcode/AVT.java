@@ -2,133 +2,96 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
-import java.util.List;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 
-@TeleOp(name = "AVT - AprilTag Vision Test", group = "Test")
+@Autonomous(name = "AVT", group = "Tests")
 public class AVT extends LinearOpMode {
 
     private Limelight3A limelight;
 
+    private static final int PIPELINE = 0;
+
     @Override
     public void runOpMode() {
 
-        // Connect to the configured Limelight Ethernet Device.
-        // This name MUST match Robot Configuration.
-        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight = hardwareMap.get(
+                Limelight3A.class,
+                "limelight"
+        );
 
         telemetry.setMsTransmissionInterval(50);
 
-        // Select Pipeline 0.
-        limelight.pipelineSwitch(0);
+        limelight.pipelineSwitch(PIPELINE);
 
-        // Start receiving vision results.
-        limelight.start();
-
-        telemetry.addLine("================================");
-        telemetry.addLine("       AVT - VISION TEST");
-        telemetry.addLine("================================");
-        telemetry.addData("Limelight", "Initialized");
-        telemetry.addData("Pipeline", 0);
-        telemetry.addLine("Press PLAY to begin.");
+        telemetry.addLine("AVT - LIMELIGHT TEST");
+        telemetry.addData("Device", "Limelight 3A");
+        telemetry.addData("Pipeline", PIPELINE);
+        telemetry.addLine("Limelight initialized.");
+        telemetry.addLine("Press START to begin.");
         telemetry.update();
 
         waitForStart();
 
-        try {
+        if (isStopRequested()) {
+            return;
+        }
 
+        limelight.start();
+
+        try {
             while (opModeIsActive()) {
 
                 LLResult result = limelight.getLatestResult();
 
-                telemetry.addLine("====== AVT STATUS ======");
+                telemetry.addLine("===== AVT STATUS =====");
 
-                telemetry.addData(
-                        "Connected",
-                        limelight.isConnected()
-                );
+                if (result == null) {
 
-                if (result != null && result.isValid()) {
+                    telemetry.addLine("WAITING FOR LIMELIGHT DATA");
 
-                    List<LLResultTypes.FiducialResult> tags =
-                            result.getFiducialResults();
+                } else if (result.isValid()) {
+
+                    telemetry.addLine("TARGET DETECTED");
 
                     telemetry.addData(
-                            "Pipeline",
-                            result.getPipelineIndex()
+                            "Horizontal Offset (tx)",
+                            "%.2f degrees",
+                            result.getTx()
                     );
 
                     telemetry.addData(
-                            "Pipeline Type",
-                            result.getPipelineType()
+                            "Vertical Offset (ty)",
+                            "%.2f degrees",
+                            result.getTy()
                     );
 
-                    if (tags != null && !tags.isEmpty()) {
+                    Pose3D botpose = result.getBotpose();
 
-                        telemetry.addData(
-                                "Detection",
-                                "APRILTAG FOUND"
-                        );
-
-                        telemetry.addData(
-                                "Total Tags",
-                                tags.size()
-                        );
-
-                        for (int i = 0; i < tags.size(); i++) {
-
-                            LLResultTypes.FiducialResult tag =
-                                    tags.get(i);
-
-                            telemetry.addData(
-                                    "Tag " + (i + 1),
-                                    "ID: %d | Family: %s",
-                                    tag.getFiducialId(),
-                                    tag.getFamily()
-                            );
-
-                            telemetry.addData(
-                                    "Tag " + (i + 1) + " X",
-                                    "%.2f degrees",
-                                    tag.getTargetXDegrees()
-                            );
-
-                            telemetry.addData(
-                                    "Tag " + (i + 1) + " Y",
-                                    "%.2f degrees",
-                                    tag.getTargetYDegrees()
-                            );
-                        }
-
-                    } else {
-
-                        telemetry.addData(
-                                "Detection",
-                                "NO APRILTAGS FOUND"
-                        );
-                    }
+                    telemetry.addData(
+                            "Robot Pose",
+                            botpose != null
+                                    ? botpose.toString()
+                                    : "Unavailable"
+                    );
 
                 } else {
 
-                    telemetry.addData(
-                            "Detection",
-                            "WAITING FOR VALID RESULTS"
+                    telemetry.addLine(
+                            "CONNECTED - NO TARGET DETECTED"
                     );
                 }
 
+                telemetry.addData("Pipeline", PIPELINE);
                 telemetry.update();
 
-                sleep(50);
+                sleep(20);
             }
 
         } finally {
-
-            // Stop Limelight polling when OpMode ends.
             limelight.stop();
         }
     }
