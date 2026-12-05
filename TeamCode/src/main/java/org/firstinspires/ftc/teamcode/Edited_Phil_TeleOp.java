@@ -161,7 +161,7 @@ public class Edited_Phil_TeleOp extends LinearOpMode
                 robot.setPollenPower(0.0);
             }
 
-                if (gamepad2.left_trigger_pressed) {
+            if (gamepad2.left_trigger_pressed) {
                 robot.setNectarPower(1.0);
             }
             else {
