@@ -3,61 +3,86 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
+
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.CRServo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
+import java.util.List;
+
 @Autonomous(name = "OA", group = "Autonomous")
 public class OA extends LinearOpMode {
 
+    // DRIVE MOTORS
     private DcMotor frontLeft;
     private DcMotor frontRight;
     private DcMotor backLeft;
     private DcMotor backRight;
+
+    // SHOOTER
     private DcMotor pollenShooter;
 
+    // CONTINUOUS ROTATION TRANSITION SERVOS
+    private CRServo pollenTransition;
+    private CRServo nectarTransition;
+
+    // SENSORS
     private GoBildaPinpointDriver pinpoint;
+    private Limelight3A limelight;
 
-    // Shooter
+    // SHOOTER SETTINGS
     private static final double SHOOTER_POWER = 0.50;
-    private static final long SHOOTER_TIME_MS = 10000;
 
-    // Drive calibration
+    // CR SERVO SETTINGS
+    // Positive power is the assumed forward direction.
+    // Reverse the sign if a servo spins in the wrong direction.
+    private static final double POLLEN_TRANSITION_POWER = 1.0;
+    private static final double NECTAR_TRANSITION_POWER = 1.0;
+
+    // LIMELIGHT SETTINGS
+    private static final int LIMELIGHT_PIPELINE = 0;
+    private static final long REQUIRED_VISIBLE_TIME_MS = 20000;
+    private static final double MAX_RESULT_AGE_MS = 250.0;
+
+    // DRIVE CALIBRATION
     private static final double TICKS_PER_INCH = 41.81;
     private static final double DRIVE_POWER = 0.25;
 
-    // Safety limits
+    // DRIVE SAFETY
     private static final double DRIVE_TIMEOUT_BASE = 1.5;
     private static final double DRIVE_TIMEOUT_PER_INCH = 0.125;
     private static final long MOTOR_STALL_TIMEOUT_MS = 750;
 
-    // Turning
+    // TURNING
     private static final double TURN_MAX_POWER = 0.18;
     private static final double TURN_MIN_POWER = 0.10;
     private static final double TURN_KP = 0.008;
     private static final double TURN_TOLERANCE_DEG = 2.0;
     private static final double TURN_TIMEOUT_SECONDS = 4.5;
 
-    // Pinpoint offsets
+    // PINPOINT OFFSETS
     private static final double X_OFFSET_MM = 0.0;
     private static final double Y_OFFSET_MM = 0.0;
 
     @Override
     public void runOpMode() {
 
-
         initializeHardware();
 
         telemetry.addLine("OA READY");
-        telemetry.addLine("1. Pollen shooter: 50% for 10 seconds");
-        telemetry.addLine("2. Forward 16 inches");
-        telemetry.addLine("3. Turn left 75 degrees");
-        telemetry.addLine("4. Forward 48 inches");
-        telemetry.addLine("Drive movement uses motor encoders.");
+        telemetry.addLine("1. Forward 72 inches");
+        telemetry.addLine("2. Turn left 90 degrees");
+        telemetry.addLine("3. Reverse 12 inches");
+        telemetry.addLine("4. Shoot for 20 seconds of AprilTag visibility");
+        telemetry.addLine("5. Forward 120 inches");
+        telemetry.addLine("6. Turn left 90 degrees");
+        telemetry.addLine("7. Forward 48 inches");
         telemetry.update();
 
         waitForStart();
@@ -69,81 +94,123 @@ public class OA extends LinearOpMode {
 
         try {
 
-            // STEP 1: SHOOTER
-            telemetry.addLine("RUNNING POLLEN SHOOTER");
+            // STEP 1: FORWARD 72 INCHES
+
+            telemetry.addLine("DRIVING FORWARD 72 INCHES");
             telemetry.update();
 
-            pollenShooter.setPower(SHOOTER_POWER);
-
-            long shooterStart = System.currentTimeMillis();
-
-            while (opModeIsActive()
-                    && System.currentTimeMillis() - shooterStart
-                    < SHOOTER_TIME_MS) {
-
-                double elapsed =
-                        (System.currentTimeMillis() - shooterStart) / 1000.0;
-
-                telemetry.addData("Shooter power", "50 percent");
-                telemetry.addData("Elapsed", "%.1f / 10 seconds", elapsed);
-                telemetry.update();
-
-                idle();
-            }
-
-            pollenShooter.setPower(0);
-            stopDrive();
-
-            if (!opModeIsActive()) return;
-
-            sleep(250);
-
-            // STEP 2: FORWARD 16 INCHES
-            telemetry.addLine("DRIVING FORWARD 16 INCHES");
-            telemetry.update();
-
-            if (!driveForward(16.0)) {
-                reportFailure("16-inch drive failed");
+            if (!driveDistance(72.0)) {
+                reportFailure("72-inch drive failed");
                 return;
             }
 
-            stopDrive();
             sleep(250);
 
             if (!opModeIsActive()) return;
 
-            // STEP 3: TURN LEFT 75 DEGREES
-            telemetry.addLine("TURNING LEFT 75 DEGREES");
+
+            // STEP 2: TURN LEFT 90 DEGREES
+
+            telemetry.addLine("TURNING LEFT 90 DEGREES");
             telemetry.update();
 
-            if (!turnLeft(75.0)) {
-                reportFailure("75-degree turn failed");
+            if (!turnLeft(90.0)) {
+                reportFailure("First 90-degree turn failed");
                 return;
             }
 
-            stopDrive();
             sleep(250);
 
             if (!opModeIsActive()) return;
 
-            // STEP 4: FORWARD 48 INCHES
+
+            // STEP 3: REVERSE 12 INCHES
+            // Position the robot against the wall.
+
+            telemetry.addLine("REVERSING 12 INCHES");
+            telemetry.update();
+
+            if (!driveDistance(-12.0)) {
+                reportFailure("12-inch reverse failed");
+                return;
+            }
+
+            sleep(500);
+
+            if (!opModeIsActive()) return;
+
+
+            // STEP 4: SHOOT WHILE APRILTAG IS VISIBLE
+            // Accumulate 20 seconds of actual visible-tag time.
+
+            telemetry.addLine("WAITING FOR APRILTAG VISIBILITY");
+            telemetry.update();
+
+            if (!shootDuringAprilTagVisibility()) {
+                reportFailure("AprilTag shooting sequence interrupted");
+                return;
+            }
+
+            sleep(250);
+
+            if (!opModeIsActive()) return;
+
+
+            // STEP 5: FORWARD 120 INCHES
+
+            telemetry.addLine("DRIVING FORWARD 120 INCHES");
+            telemetry.update();
+
+            if (!driveDistance(120.0)) {
+                reportFailure("120-inch drive failed");
+                return;
+            }
+
+            sleep(250);
+
+            if (!opModeIsActive()) return;
+
+
+            // STEP 6: TURN LEFT 90 DEGREES
+
+            telemetry.addLine("TURNING LEFT 90 DEGREES");
+            telemetry.update();
+
+            if (!turnLeft(90.0)) {
+                reportFailure("Second 90-degree turn failed");
+                return;
+            }
+
+            sleep(250);
+
+            if (!opModeIsActive()) return;
+
+
+            // STEP 7: FORWARD 48 INCHES
+
             telemetry.addLine("DRIVING FORWARD 48 INCHES");
             telemetry.update();
 
-            if (!driveForward(48.0)) {
+            if (!driveDistance(48.0)) {
                 reportFailure("48-inch drive failed");
                 return;
             }
 
-            stopDrive();
+            stopAll();
 
             telemetry.addLine("OA COMPLETE");
             telemetry.update();
 
         } finally {
             stopAll();
+            limelight.stop();
         }
     }
+
+
+    // =========================================================
+    // HARDWARE INITIALIZATION
+    // =========================================================
 
     private void initializeHardware() {
 
@@ -162,10 +229,21 @@ public class OA extends LinearOpMode {
         pollenShooter = hardwareMap.get(
                 DcMotor.class, "pollen_shooter");
 
+        pollenTransition = hardwareMap.get(
+                CRServo.class, "pollen_transition");
+
+        nectarTransition = hardwareMap.get(
+                CRServo.class, "nectar_transition");
+
         pinpoint = hardwareMap.get(
                 GoBildaPinpointDriver.class, "pinpoint");
 
-        // Drive motor directions
+        limelight = hardwareMap.get(
+                Limelight3A.class, "limelight");
+
+
+        // DRIVE MOTOR DIRECTIONS
+
         frontLeft.setDirection(DcMotor.Direction.REVERSE);
         backLeft.setDirection(DcMotor.Direction.REVERSE);
 
@@ -176,11 +254,23 @@ public class OA extends LinearOpMode {
 
         setDriveMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
+
+        // SHOOTER
+
         pollenShooter.setPower(0);
+
         pollenShooter.setZeroPowerBehavior(
                 DcMotor.ZeroPowerBehavior.BRAKE);
 
-        // Pinpoint configuration
+
+        // TRANSITION SERVOS
+
+        pollenTransition.setPower(0);
+        nectarTransition.setPower(0);
+
+
+        // PINPOINT CONFIGURATION
+
         pinpoint.setOffsets(
                 X_OFFSET_MM,
                 Y_OFFSET_MM,
@@ -200,15 +290,153 @@ public class OA extends LinearOpMode {
             sleep(20);
         }
 
+
+        // LIMELIGHT CONFIGURATION
+
+        limelight.pipelineSwitch(LIMELIGHT_PIPELINE);
+        limelight.start();
+
         stopAll();
     }
 
-    // Encoder-based straight-line movement
-    private boolean driveForward(double inches) {
 
-        if (inches <= 0) {
-            stopDrive();
+    // =========================================================
+    // SHOOTING AND APRILTAG VISIBILITY
+    // =========================================================
+
+    private boolean shootDuringAprilTagVisibility() {
+
+        long accumulatedVisibleTime = 0;
+        long previousLoopTime = System.currentTimeMillis();
+
+        while (opModeIsActive()
+                && accumulatedVisibleTime < REQUIRED_VISIBLE_TIME_MS) {
+
+            long currentTime = System.currentTimeMillis();
+
+            long deltaTime = currentTime - previousLoopTime;
+
+            previousLoopTime = currentTime;
+
+            boolean tagVisible = hasAprilTag();
+
+            if (tagVisible) {
+
+                accumulatedVisibleTime += deltaTime;
+
+                // RUN SHOOTER
+
+                pollenShooter.setPower(SHOOTER_POWER);
+
+                // RUN BOTH CONTINUOUS ROTATION SERVOS
+
+                runTransitions();
+
+            } else {
+
+                // NO VALID APRILTAG:
+                // STOP SHOOTER AND TRANSITIONS.
+                // Invisible periods do not count toward 20 seconds.
+
+                stopShootingMechanisms();
+            }
+
+            telemetry.addData(
+                    "AprilTag visible", tagVisible);
+
+            telemetry.addData(
+                    "Visible time",
+                    "%.2f / 20.00 seconds",
+                    accumulatedVisibleTime / 1000.0);
+
+            telemetry.addData(
+                    "Shooter power", "50 percent");
+
+            telemetry.update();
+
+            idle();
+        }
+
+        stopShootingMechanisms();
+
+        return opModeIsActive()
+                && accumulatedVisibleTime >= REQUIRED_VISIBLE_TIME_MS;
+    }
+
+
+    // =========================================================
+    // APRILTAG DETECTION
+    // =========================================================
+
+    private boolean hasAprilTag() {
+
+        LLResult result = limelight.getLatestResult();
+
+        if (result == null) {
             return false;
+        }
+
+        if (!result.isValid()) {
+            return false;
+        }
+
+        // Reject stale camera results.
+
+        if (limelight.getTimeSinceLastUpdate() > MAX_RESULT_AGE_MS) {
+            return false;
+        }
+
+        List<LLResultTypes.FiducialResult> fiducials =
+                result.getFiducialResults();
+
+        return fiducials != null && !fiducials.isEmpty();
+    }
+
+
+    // =========================================================
+    // TRANSITION SERVO CONTROL
+    // =========================================================
+
+    private void runTransitions() {
+
+        pollenTransition.setPower(
+                POLLEN_TRANSITION_POWER);
+
+        nectarTransition.setPower(
+                NECTAR_TRANSITION_POWER);
+    }
+
+
+    private void stopTransitions() {
+
+        pollenTransition.setPower(0.0);
+        nectarTransition.setPower(0.0);
+    }
+
+
+    // =========================================================
+    // SHOOTER CONTROL
+    // =========================================================
+
+    private void stopShootingMechanisms() {
+
+        pollenShooter.setPower(0);
+
+        stopTransitions();
+    }
+
+
+    // =========================================================
+    // ENCODER-BASED DRIVE
+    // Positive inches = forward
+    // Negative inches = reverse
+    // =========================================================
+
+    private boolean driveDistance(double inches) {
+
+        if (inches == 0) {
+            stopDrive();
+            return true;
         }
 
         DcMotor[] motors = getDriveMotors();
@@ -223,22 +451,32 @@ public class OA extends LinearOpMode {
         long startTime = System.currentTimeMillis();
 
         double timeoutSeconds =
-                DRIVE_TIMEOUT_BASE + inches * DRIVE_TIMEOUT_PER_INCH;
+                DRIVE_TIMEOUT_BASE
+                        + Math.abs(inches) * DRIVE_TIMEOUT_PER_INCH;
 
-        // Set each motor's individual target
+
+        // SET TARGET POSITIONS
+
         for (int i = 0; i < motors.length; i++) {
 
             int current = motors[i].getCurrentPosition();
 
             targetPositions[i] = current + targetTicks;
+
             lastPositions[i] = current;
+
             lastProgressTimes[i] = startTime;
 
-            motors[i].setTargetPosition(targetPositions[i]);
-            motors[i].setMode(DcMotor.RunMode.RUN_TO_POSITION);
+            motors[i].setTargetPosition(
+                    targetPositions[i]);
+
+            motors[i].setMode(
+                    DcMotor.RunMode.RUN_TO_POSITION);
         }
 
-        // Apply equal power to all four motors
+
+        // APPLY POWER
+
         for (DcMotor motor : motors) {
             motor.setPower(DRIVE_POWER);
         }
@@ -249,19 +487,25 @@ public class OA extends LinearOpMode {
 
             long now = System.currentTimeMillis();
 
-            // Check for timeout
             double elapsed =
                     (now - startTime) / 1000.0;
 
+
+            // TIMEOUT CHECK
+
             if (elapsed >= timeoutSeconds) {
+
                 telemetry.addLine("DRIVE TIMEOUT - STOPPING");
                 telemetry.update();
+
                 break;
             }
 
+
+            // STALL CHECK
+
             boolean stalled = false;
 
-            // Check each motor for encoder progress
             for (int i = 0; i < motors.length; i++) {
 
                 int current = motors[i].getCurrentPosition();
@@ -269,6 +513,7 @@ public class OA extends LinearOpMode {
                 if (Math.abs(current - lastPositions[i]) >= 2) {
 
                     lastPositions[i] = current;
+
                     lastProgressTimes[i] = now;
 
                 } else if (motors[i].isBusy()
@@ -280,18 +525,36 @@ public class OA extends LinearOpMode {
             }
 
             if (stalled) {
+
                 telemetry.addLine("MOTOR STALL DETECTED - STOPPING");
                 telemetry.update();
+
                 break;
             }
 
-            telemetry.addData("Movement", "Forward %.1f inches", inches);
-            telemetry.addData("Target ticks", targetTicks);
-            telemetry.addData("FL position", motors[0].getCurrentPosition());
-            telemetry.addData("FR position", motors[1].getCurrentPosition());
-            telemetry.addData("BL position", motors[2].getCurrentPosition());
-            telemetry.addData("BR position", motors[3].getCurrentPosition());
-            telemetry.addData("Elapsed", "%.2f / %.2f seconds",
+
+            // TELEMETRY
+
+            telemetry.addData(
+                    "Drive distance", "%.1f inches", inches);
+
+            telemetry.addData(
+                    "Target ticks", targetTicks);
+
+            telemetry.addData(
+                    "FL position", motors[0].getCurrentPosition());
+
+            telemetry.addData(
+                    "FR position", motors[1].getCurrentPosition());
+
+            telemetry.addData(
+                    "BL position", motors[2].getCurrentPosition());
+
+            telemetry.addData(
+                    "BR position", motors[3].getCurrentPosition());
+
+            telemetry.addData(
+                    "Elapsed", "%.2f / %.2f seconds",
                     elapsed, timeoutSeconds);
 
             telemetry.update();
@@ -299,17 +562,23 @@ public class OA extends LinearOpMode {
             idle();
         }
 
+
         if (opModeIsActive() && !anyMotorBusy(motors)) {
             successful = true;
         }
 
         stopDrive();
+
         setDriveMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         return successful;
     }
 
-    // Pinpoint-based left turn
+
+    // =========================================================
+    // PINPOINT-BASED LEFT TURN
+    // =========================================================
+
     private boolean turnLeft(double degrees) {
 
         pinpoint.update();
@@ -320,6 +589,7 @@ public class OA extends LinearOpMode {
         double targetHeading = startHeading + degrees;
 
         double startTime = getRuntime();
+
         int settledLoops = 0;
 
         while (opModeIsActive()) {
@@ -332,9 +602,11 @@ public class OA extends LinearOpMode {
             double error = normalizeDegrees(
                     targetHeading - currentHeading);
 
+
             if (Math.abs(error) <= TURN_TOLERANCE_DEG) {
 
                 settledLoops++;
+
                 stopDrive();
 
                 if (settledLoops >= 5) {
@@ -342,13 +614,18 @@ public class OA extends LinearOpMode {
                 }
 
             } else {
+
                 settledLoops = 0;
             }
 
+
             if (getRuntime() - startTime > TURN_TIMEOUT_SECONDS) {
+
                 stopDrive();
+
                 return false;
             }
+
 
             double turnPower = clip(
                     error * TURN_KP,
@@ -362,25 +639,40 @@ public class OA extends LinearOpMode {
                         Math.signum(error) * TURN_MIN_POWER;
             }
 
+
             setDrivePower(
                     -turnPower,
                     turnPower,
                     -turnPower,
                     turnPower);
 
-            telemetry.addData("Target heading", "%.2f", targetHeading);
-            telemetry.addData("Current heading", "%.2f", currentHeading);
-            telemetry.addData("Turn error", "%.2f", error);
+
+            telemetry.addData(
+                    "Target heading", "%.2f", targetHeading);
+
+            telemetry.addData(
+                    "Current heading", "%.2f", currentHeading);
+
+            telemetry.addData(
+                    "Turn error", "%.2f", error);
+
             telemetry.update();
 
             idle();
         }
 
         stopDrive();
+
         return false;
     }
 
+
+    // =========================================================
+    // DRIVE HELPERS
+    // =========================================================
+
     private DcMotor[] getDriveMotors() {
+
         return new DcMotor[]{
                 frontLeft,
                 frontRight,
@@ -389,9 +681,11 @@ public class OA extends LinearOpMode {
         };
     }
 
+
     private boolean anyMotorBusy(DcMotor[] motors) {
 
         for (DcMotor motor : motors) {
+
             if (motor.isBusy()) {
                 return true;
             }
@@ -400,6 +694,7 @@ public class OA extends LinearOpMode {
         return false;
     }
 
+
     private void setDriveMode(DcMotor.RunMode mode) {
 
         frontLeft.setMode(mode);
@@ -407,6 +702,7 @@ public class OA extends LinearOpMode {
         backLeft.setMode(mode);
         backRight.setMode(mode);
     }
+
 
     private void setDriveZeroPowerBehavior() {
 
@@ -423,8 +719,12 @@ public class OA extends LinearOpMode {
                 DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
+
     private void setDrivePower(
-            double fl, double fr, double bl, double br) {
+            double fl,
+            double fr,
+            double bl,
+            double br) {
 
         double max = Math.max(
                 1.0,
@@ -437,6 +737,7 @@ public class OA extends LinearOpMode {
         backLeft.setPower(bl / max);
         backRight.setPower(br / max);
     }
+
 
     private double normalizeDegrees(double angle) {
 
@@ -451,18 +752,29 @@ public class OA extends LinearOpMode {
         return angle;
     }
 
-    private double clip(double value, double min, double max) {
+
+    private double clip(
+            double value,
+            double min,
+            double max) {
+
         return Math.max(min, Math.min(max, value));
     }
+
+
+    // =========================================================
+    // STOP AND FAILURE HANDLING
+    // =========================================================
 
     private void reportFailure(String message) {
 
         stopAll();
 
         telemetry.addLine(message);
-        telemetry.addLine("All motors stopped.");
+        telemetry.addLine("All mechanisms stopped.");
         telemetry.update();
     }
+
 
     private void stopDrive() {
 
@@ -472,12 +784,21 @@ public class OA extends LinearOpMode {
         backRight.setPower(0);
     }
 
+
     private void stopAll() {
 
         stopDrive();
 
         if (pollenShooter != null) {
             pollenShooter.setPower(0);
+        }
+
+        if (pollenTransition != null) {
+            pollenTransition.setPower(0);
+        }
+
+        if (nectarTransition != null) {
+            nectarTransition.setPower(0);
         }
     }
 }

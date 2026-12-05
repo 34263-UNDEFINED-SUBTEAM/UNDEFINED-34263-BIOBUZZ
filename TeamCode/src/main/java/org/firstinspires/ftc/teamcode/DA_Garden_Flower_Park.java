@@ -21,7 +21,7 @@ public class DA_Garden_Flower_Park extends LinearOpMode
 
         if (opModeIsActive())
         {
-            telemetry.addData(">", "forward");
+            telemetry.addData("=<", "forward");
             telemetry.update();
             robot.drive( 12, 0.60, 0.25);
 
