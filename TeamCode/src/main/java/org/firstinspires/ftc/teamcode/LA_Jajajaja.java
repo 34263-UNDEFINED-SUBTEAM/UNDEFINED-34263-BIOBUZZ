@@ -14,6 +14,7 @@ import org.firstinspires.ftc.ftccommon.external.OnCreateEventLoop;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.openftc.apriltag.ApriltagDetectionJNI;
 
+@Autonomous
 public class LA_Jajajaja extends OpMode {
 
     private Limelight3A limelight;
