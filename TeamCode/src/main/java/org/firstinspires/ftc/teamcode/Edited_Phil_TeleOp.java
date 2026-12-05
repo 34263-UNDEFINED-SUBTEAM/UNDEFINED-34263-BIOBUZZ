@@ -20,7 +20,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * The IMU gyro is used to stabilize the heading when the operator is not requesting a turn.
  */
 
-@TeleOp(name ="edited phils teleop")
+@TeleOp(name ="edited phil teleop")
 public class Edited_Phil_TeleOp extends LinearOpMode
 {
     final double SAFE_DRIVE_SPEED   = 1.0 ; // Adjust this to your robot and your driver.  Slower usually means more accuracy.  Max value = 1.0
@@ -162,10 +162,10 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             }
 
                 if (gamepad2.left_trigger_pressed) {
-                robot.setNectarPower(1);
+                robot.setNectarPower(1.0);
             }
             else {
-                robot.setNectarPower(0);
+                robot.setNectarPower(0.0);
             }
 
             if (gamepad1.circleWasPressed()) {
