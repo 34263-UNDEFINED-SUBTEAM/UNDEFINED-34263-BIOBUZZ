@@ -84,11 +84,11 @@ public class SimplifiedOdometryRobot_Pinpoint {
 
 
     private DcMotor pollenShooter;
-    private CRServo pollenIntake = null;
+    private CRServo pollenTransition = null;
     private CRServo pollenTurret= null;
 
     private DcMotor nectarShooter;
-    private CRServo nectarIntake = null;
+    private CRServo nectarTransition = null;
     private CRServo nectarTurret= null;
 
 
@@ -136,9 +136,9 @@ public class SimplifiedOdometryRobot_Pinpoint {
 
         pollenShooter = setupDriveMotor("pollen_shooter", DcMotor.Direction.FORWARD);
         nectarShooter = setupDriveMotor("nectar_shooter", DcMotor.Direction.FORWARD);
-        pollenIntake = myOpMode.hardwareMap.get(CRServo.class, "pollen_intake");
+        pollenTransition = myOpMode.hardwareMap.get(CRServo.class, "pollen_transition");
         pollenTurret = myOpMode.hardwareMap.get(CRServo.class, "pollen_turret");
-        nectarIntake = myOpMode.hardwareMap.get(CRServo.class, "nectar_intake");
+        nectarTransition = myOpMode.hardwareMap.get(CRServo.class, "nectar_transition");
         nectarTurret = myOpMode.hardwareMap.get(CRServo.class, "nectar_turret");
 
         pollenShooter.setPower(0);
@@ -266,11 +266,11 @@ public class SimplifiedOdometryRobot_Pinpoint {
     }
 
     public void setPollenPower(double power) {
-        pollenIntake.setPower(power);
+        pollenTransition.setPower(power);
     }
 
     public void setNectarPower(double power) {
-        nectarIntake.setPower(power);
+        nectarTransition.setPower(power);
     }
     public void setIntakePower(double power) {
         intake.setPower(power);
