@@ -136,9 +136,9 @@ public class SimplifiedOdometryRobot_Pinpoint {
 
         pollenShooter = setupDriveMotor("pollen_shooter", DcMotor.Direction.FORWARD);
         nectarShooter = setupDriveMotor("nectar_shooter", DcMotor.Direction.FORWARD);
-        pollenIntake = myOpMode.hardwareMap.get(CRServo.class, "pollen_intake");
+        pollenIntake = myOpMode.hardwareMap.get(CRServo.class, "pollen_transition");
         pollenTurret = myOpMode.hardwareMap.get(CRServo.class, "pollen_turret");
-        nectarIntake = myOpMode.hardwareMap.get(CRServo.class, "nectar_intake");
+        nectarIntake = myOpMode.hardwareMap.get(CRServo.class, "nectar_transition");
         nectarTurret = myOpMode.hardwareMap.get(CRServo.class, "nectar_turret");
 
         pollenShooter.setPower(0);
