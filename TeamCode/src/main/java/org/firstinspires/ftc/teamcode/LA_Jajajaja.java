@@ -37,7 +37,8 @@ import org.openftc.apriltag.ApriltagDetectionJNI;
                        telemetry.addData("Target Y offset", llResult.getTy());
                        telemetry.addData("Target Area offset", llResult.getTa());
                        telemetry.addData("BotPose", llResult.getBotpose());
-                       telemetry.addData(">", "forward");
+                       telemetry.addData(">", "forward", 45);
+                       telemetry.addData("shoot", "forward", 0.6);
                        telemetry.update();}}}
 
 
