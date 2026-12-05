@@ -104,7 +104,7 @@ public class  Limelight_Tele_Op extends LinearOpMode
             // read joystick values and scale according to limits set at top of this file
             double drive  = gamepad1.left_stick_y * SAFE_DRIVE_SPEED;      //  Fwd/back on left stick
             double strafe = 0;
-            double yaw    = (gamepad1.right_trigger - gamepad1.left_trigger) * SAFE_YAW_SPEED;       //  Rotate on right stick
+            double yaw    = (gamepad1.left_trigger - gamepad1.right_trigger) * SAFE_YAW_SPEED;       //  Rotate on right stick
             double intake = gamepad1.right_stick_x; // intake
 
 
