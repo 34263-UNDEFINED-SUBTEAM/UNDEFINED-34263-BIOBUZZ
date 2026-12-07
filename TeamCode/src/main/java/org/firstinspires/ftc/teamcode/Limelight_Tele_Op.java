@@ -1,11 +1,3 @@
-/* Created by Phil Malone. 2023.
-    This class illustrates my simplified Odometry Strategy.
-    It implements basic straight line motions but with heading and drift controls to limit drift.
-    See the readme for a link to a video tutorial explaining the operation and limitations of the code.
- */
-
-// problem
-
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
@@ -181,7 +173,7 @@ public class  Limelight_Tele_Op extends LinearOpMode
                 } else if (Math.abs(intakePower) < 0.02) {
                     intakePower = 0.02;
                 } else if (Math.abs(intakePower) < 0.03) {
-                    intakePower = 0.05;
+                    intakePower = 0.035;
                 } else if (Math.abs(intakePower) < 0.04) {
                     intakePower = 0.07;
                 }
@@ -195,13 +187,13 @@ public class  Limelight_Tele_Op extends LinearOpMode
                 if (Math.abs(turretPower) < 0.01) {
                     turretPower = 0.0;
                 }
-                if (Math.abs(turretPower) < 0.02) {
+                else if (Math.abs(turretPower) < 0.02) {
                     turretPower = 0.02;
                 }
-                if (Math.abs(turretPower) < 0.03) {
-                    turretPower = 0.05;
+                else if (Math.abs(turretPower) < 0.03) {
+                    turretPower = 0.035;
                 }
-                if (Math.abs(turretPower) < 0.04) {
+                else if (Math.abs(turretPower) < 0.04) {
                     turretPower = 0.07;
                 }
             }
@@ -217,7 +209,7 @@ public class  Limelight_Tele_Op extends LinearOpMode
             }
             if (shootBoth) {
 
-                robot.shootBothPollenAndNectarGuys(1);
+                robot.shootBothPollenAndNectarGuys(0.32);
 
             }
             else {
