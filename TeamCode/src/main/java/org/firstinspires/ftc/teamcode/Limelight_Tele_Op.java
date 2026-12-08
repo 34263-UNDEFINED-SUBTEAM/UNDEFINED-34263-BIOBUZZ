@@ -26,7 +26,7 @@ public class  Limelight_Tele_Op extends LinearOpMode
     final double SAFE_DRIVE_SPEED   = 1.0 ; // Adjust this to your robot and your driver.  Slower usually means more accuracy.  Max value = 1.0
     final double SAFE_STRAFE_SPEED  = 1.0 ; // Adjust this to your robot and your driver.  Slower usually means more accuracy.  Max value = 1.0
     final double SAFE_YAW_SPEED     = 1.0 ; // Adjust this to your robot and your driver.  Slower usually means more accuracy.  Max value = 1.0
-    final double HEADING_HOLD_TIME  = 3.0 ; // How long to hold heading once all driver input stops. (This Avoids effects of Gyro Drift)
+    final double HEADING_HOLD_TIME  = 3.0 ; // How long to hold heading once 1all driver input stops. (This Avoids effects of Gyro Drift)
 
 
 
