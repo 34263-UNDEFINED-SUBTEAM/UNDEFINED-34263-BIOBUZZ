@@ -7,8 +7,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.Limelight3A;
+
 
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
@@ -20,7 +19,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
  * The IMU gyro is used to stabilize the heading when the operator is not requesting a turn.
  */
 
-@TeleOp(name ="Tele-Op... Limelight")
+@TeleOp(name ="Tele-Op - HI")
 public class  Limelight_Tele_Op extends LinearOpMode
 {
     final double SAFE_DRIVE_SPEED   = 1.0 ; // Adjust this to your robot and your driver.  Slower usually means more accuracy.  Max value = 1.0
@@ -41,7 +40,6 @@ public class  Limelight_Tele_Op extends LinearOpMode
 
 
     private SimplifiedOdometryRobot_Pinpoint robot = new SimplifiedOdometryRobot_Pinpoint(this);
-    private Limelight3A limelight;
     private IMU imu;
 
     private CRServo myServo;
@@ -52,14 +50,11 @@ public class  Limelight_Tele_Op extends LinearOpMode
         // Initialize the drive hardware & Turn on telemetry
         robot.initialize(true);
         imu = hardwareMap.get(IMU.class, "imu");
-        limelight = hardwareMap.get(Limelight3A.class, "limelight");
 
-        limelight.pipelineSwitch(0); // CHANGE!!
         RevHubOrientationOnRobot revHubOrientationOnRobot = new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.UP,
                 RevHubOrientationOnRobot.UsbFacingDirection.FORWARD);
         imu.initialize(new IMU.Parameters(revHubOrientationOnRobot));
         // Read and display sensor data
-        limelight.start();
         myServo = hardwareMap.get(CRServo.class, "left_intake_servo");
         myServo = hardwareMap.get(CRServo.class, "right_intake_servo");
         // If your servo is a continuous rotation servo:
@@ -113,31 +108,6 @@ public class  Limelight_Tele_Op extends LinearOpMode
 
             //imu
             YawPitchRollAngles orientation = imu.getRobotYawPitchRollAngles();
-            limelight.updateRobotOrientation(orientation.getYaw());
-            LLResult llResult = limelight.getLatestResult();
-            if (llResult != null & llResult.isValid()) {
-                Pose3D botPose = llResult.getBotpose_MT2();
-                telemetry.addData("Target X", llResult.getTx());
-                telemetry.addData("Target Y", llResult.getTy());
-                telemetry.addData("Target Area", llResult.getTa());
-                telemetry.addData("Bot Pose", botPose.toString());
-                telemetry.addData("Yaw", botPose.getOrientation().getYaw());
-                double targetOffsetAngle_Vertical = llResult.getTy();
-                // how many degrees back is your limelight rotated from perfectly vertical?
-                double limelightMountAngleDegrees = 25.0; //CHANGE!!!
-
-                // distance from the center of the Limelight lens to the floor
-                double limelightLensHeightInches = 20.0; //CHANGE!!!
-
-                // distance from the target to the floor
-                double goalHeightInches = 60.0; //CHANGE!!!
-
-                double angleToGoalDegrees = limelightMountAngleDegrees + targetOffsetAngle_Vertical;
-                double angleToGoalRadians = angleToGoalDegrees * (3.14159 / 180.0);
-                //calculate distance
-                double distanceFromLimelightToGoalInches = (goalHeightInches - limelightLensHeightInches) / Math.tan(angleToGoalRadians);
-
-            }
 
 
 
@@ -206,7 +176,7 @@ public class  Limelight_Tele_Op extends LinearOpMode
 
                 shootBoth = false;
 
-            }
+           }
             if (shootBoth) {
 
                 robot.shootBothPollenAndNectarGuys(0.32);
