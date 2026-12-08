@@ -37,7 +37,7 @@ public class OA extends LinearOpMode {
     private Limelight3A limelight;
 
     // SHOOTER SETTINGS
-    private static final double SHOOTER_POWER = 0.50;
+    private static final double SHOOTER_POWER = 1.0;
 
     // CR SERVO SETTINGS
     // Positive power is the assumed forward direction.
@@ -47,12 +47,12 @@ public class OA extends LinearOpMode {
 
     // LIMELIGHT SETTINGS
     private static final int LIMELIGHT_PIPELINE = 0;
-    private static final long REQUIRED_VISIBLE_TIME_MS = 20000;
+    private static final long REQUIRED_VISIBLE_TIME_MS = 2;
     private static final double MAX_RESULT_AGE_MS = 250.0;
 
     // DRIVE CALIBRATION
     private static final double TICKS_PER_INCH = 41.81;
-    private static final double DRIVE_POWER = 0.25;
+    private static final double DRIVE_POWER = 1.0;
 
     // DRIVE SAFETY
     private static final double DRIVE_TIMEOUT_BASE = 1.5;
@@ -60,7 +60,7 @@ public class OA extends LinearOpMode {
     private static final long MOTOR_STALL_TIMEOUT_MS = 750;
 
     // TURNING
-    private static final double TURN_MAX_POWER = 0.18;
+    private static final double TURN_MAX_POWER = 1.0;
     private static final double TURN_MIN_POWER = 0.10;
     private static final double TURN_KP = 0.008;
     private static final double TURN_TOLERANCE_DEG = 2.0;
@@ -76,13 +76,10 @@ public class OA extends LinearOpMode {
         initializeHardware();
 
         telemetry.addLine("OA READY");
-        telemetry.addLine("1. Forward 72 inches");
-        telemetry.addLine("2. Turn left 90 degrees");
-        telemetry.addLine("3. Reverse 12 inches");
-        telemetry.addLine("4. Shoot for 20 seconds of AprilTag visibility");
-        telemetry.addLine("5. Forward 120 inches");
-        telemetry.addLine("6. Turn left 90 degrees");
-        telemetry.addLine("7. Forward 48 inches");
+        telemetry.addLine("1:Shoot 5 seconds");
+        telemetry.addLine("2. Forward 48 inches");
+        telemetry.addLine("3. Turn left 90 degrees");
+        telemetry.addLine("4. Forward 48 inches");
         telemetry.update();
 
         waitForStart();
@@ -94,54 +91,9 @@ public class OA extends LinearOpMode {
 
         try {
 
-            // STEP 1: FORWARD 72 INCHES
 
-            telemetry.addLine("DRIVING FORWARD 72 INCHES");
-            telemetry.update();
-
-            if (!driveDistance(72.0)) {
-                reportFailure("72-inch drive failed");
-                return;
-            }
-
-            sleep(250);
-
-            if (!opModeIsActive()) return;
-
-
-            // STEP 2: TURN LEFT 90 DEGREES
-
-            telemetry.addLine("TURNING LEFT 90 DEGREES");
-            telemetry.update();
-
-            if (!turnLeft(90.0)) {
-                reportFailure("First 90-degree turn failed");
-                return;
-            }
-
-            sleep(250);
-
-            if (!opModeIsActive()) return;
-
-
-            // STEP 3: REVERSE 12 INCHES
-            // Position the robot against the wall.
-
-            telemetry.addLine("REVERSING 12 INCHES");
-            telemetry.update();
-
-            if (!driveDistance(-12.0)) {
-                reportFailure("12-inch reverse failed");
-                return;
-            }
-
-            sleep(500);
-
-            if (!opModeIsActive()) return;
-
-
-            // STEP 4: SHOOT WHILE APRILTAG IS VISIBLE
-            // Accumulate 20 seconds of actual visible-tag time.
+            // STEP 1: SHOOT WHILE APRILTAG IS VISIBLE
+            // Accumulate 2 seconds of actual visible-tag time.
 
             telemetry.addLine("WAITING FOR APRILTAG VISIBILITY");
             telemetry.update();
@@ -155,16 +107,22 @@ public class OA extends LinearOpMode {
 
             if (!opModeIsActive()) return;
 
+            // STEP 1: FORWARD 72 INCHES
 
-            // STEP 5: FORWARD 120 INCHES
-
-            telemetry.addLine("DRIVING FORWARD 120 INCHES");
+            telemetry.addLine("DRIVING FORWARD 48 INCHES");
             telemetry.update();
 
-            if (!driveDistance(120.0)) {
-                reportFailure("120-inch drive failed");
+            if (!driveDistance(48.0)) {
+                reportFailure("48-inch drive failed");
                 return;
             }
+
+            sleep(250);
+
+            if (!opModeIsActive()) return;
+
+            sleep(500);
+
 
             sleep(250);
 
