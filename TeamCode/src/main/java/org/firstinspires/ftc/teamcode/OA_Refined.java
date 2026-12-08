@@ -44,7 +44,7 @@ public class OA_Refined extends LinearOpMode {
     // Reverse the sign if a servo spins in the wrong direction.
     private static final double POLLEN_TRANSITION_POWER = 1.0;
     private static final double NECTAR_TRANSITION_POWER = 1.0;
-
+    private static final double SHOOTER_TIME_MS = 1000;
     // LIMELIGHT SETTINGS
     private static final int LIMELIGHT_PIPELINE = 0;
     private static final long REQUIRED_VISIBLE_TIME_MS = 2;
@@ -95,12 +95,27 @@ public class OA_Refined extends LinearOpMode {
             // STEP 1: SHOOT WHILE APRILTAG IS VISIBLE
             // Accumulate 2 seconds of actual visible-tag time.
 
-            telemetry.addLine("WAITING FOR APRILTAG VISIBILITY");
+
+
+            telemetry.addLine("STEP 1: SHOOTER RUNNING");
             telemetry.update();
 
-            if (!shootDuringAprilTagVisibility()) {
-                reportFailure("AprilTag shooting sequence interrupted");
-                return;
+            pollenShooter.setPower(SHOOTER_POWER);
+
+            long shooterStart = System.currentTimeMillis();
+
+            while (opModeIsActive()
+                    && System.currentTimeMillis() - shooterStart <SHOOTER_TIME_MS) {
+
+                telemetry.addData(
+                        "Shooter time remaining",
+                        "%.1f seconds",
+                        (SHOOTER_TIME_MS) -
+                                (System.currentTimeMillis() - shooterStart))
+                ;
+
+                telemetry.update();
+                idle();
             }
 
             sleep(250);
