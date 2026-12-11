@@ -31,7 +31,7 @@ public class Edited_Phil_TeleOp extends LinearOpMode
     // local parameters
     ElapsedTime stopTime   = new ElapsedTime();  // Use for timeouts.
     boolean autoHeading    = false; // used to indicate when heading should be locked.
- // Create an instance of the sensor
+    // Create an instance of the sensor
 
     // get an instance of the "Robot" class.
 
@@ -70,13 +70,13 @@ public class Edited_Phil_TeleOp extends LinearOpMode
 
             //  OR... For special conditions, Use the DPAD to make pure original motions
             if (gamepad1.left_bumper) {
-                strafe = SAFE_STRAFE_SPEED / 2.0;
+                strafe = SAFE_STRAFE_SPEED;
             } else if (gamepad1.right_bumper) {
-                strafe = -SAFE_STRAFE_SPEED / 2.0;
+                strafe = -SAFE_STRAFE_SPEED;
             } else if (gamepad1.left_stick_y > 0.2) {
-                drive = -SAFE_DRIVE_SPEED / 2.0;
+                drive = -SAFE_DRIVE_SPEED;
             } else if (gamepad1.left_stick_y < -0.2) {
-                drive = SAFE_STRAFE_SPEED / 2.0;
+                drive = SAFE_STRAFE_SPEED;
             }
 
             // This is where we heep the robot heading locked so it doesn't turn while driving or strafing in a straight line.
@@ -189,5 +189,5 @@ public class Edited_Phil_TeleOp extends LinearOpMode
                 stopTime.reset();
             }
         }
-        }
     }
+}

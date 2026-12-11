@@ -265,11 +265,11 @@ public class SimplifiedOdometryRobot_Pinpoint {
         nectarTurret.setPower(power);
     }
 
-    public void setPollenPower(double power) {
+    public void setPollenTransition(double power) {
         pollenTransition.setPower(power);
     }
 
-    public void setNectarPower(double power) {
+    public void setNectarTransition(double power) {
         nectarTransition.setPower(power);
     }
     public void setIntakePower(double power) {
