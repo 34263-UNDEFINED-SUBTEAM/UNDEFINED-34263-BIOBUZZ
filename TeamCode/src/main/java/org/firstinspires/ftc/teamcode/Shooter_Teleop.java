@@ -142,17 +142,17 @@ public class Shooter_Teleop extends LinearOpMode
 
 
             if (gamepad2.right_trigger_pressed) {
-                robot.setPollenPower(1.0);
+                robot.setPollenTransition(1.0);
             }
             else {
-                robot.setPollenPower(0.0);
+                robot.setPollenTransition(0.0);
             }
 
                 if (gamepad2.left_trigger_pressed) {
-                robot.setNectarPower(1);
+                robot.setNectarTransition(1);
             }
             else {
-                robot.setNectarPower(0);
+                robot.setNectarTransition(0);
             }
 
             if (gamepad1.circle) {
