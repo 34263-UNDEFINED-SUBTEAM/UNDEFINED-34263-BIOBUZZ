@@ -149,15 +149,15 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             }
 
 
-            if (gamepad2.right_trigger > 0.5) {
-                robot.setPollenTransition(1.0);
+            if (gamepad2.left_trigger > 0.5) {
+                robot.setPollenTransition(-1.0);
             }
             else {
                 robot.setPollenTransition(0.0);
             }
 
-            if (gamepad2.left_trigger > 0.5) {
-                robot.setNectarTransition(1.0);
+            if (gamepad2.right_trigger > 0.5) {
+                robot.setNectarTransition(-1.0);
             }
             else {
                 robot.setNectarTransition(0.0);
