@@ -16,7 +16,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
 import java.util.List;
 
-@Autonomous(name = "LA", group = "Autonomous")
+@Autonomous(name = "LA_Park_Left", group = "Autonomous")
 public class LA_Park_Left extends LinearOpMode {
 
     private DcMotor frontLeft;
@@ -36,7 +36,7 @@ public class LA_Park_Left extends LinearOpMode {
     private static final double SHOOTER_POWER = 0.75;
     private static final double POLLEN_TRANSITION_POWER = 1.0;
     private static final double NECTAR_TRANSITION_POWER = 1.0;
-    private static final long SHOOTING_TIME_MS = 1000;
+    private static final long SHOOTING_TIME_MS = 10000;
 
     // Limelight
     private static final int LIMELIGHT_PIPELINE = 0;

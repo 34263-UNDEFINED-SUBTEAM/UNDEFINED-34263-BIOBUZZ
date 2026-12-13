@@ -1,4 +1,4 @@
-
+/*
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.hardware.limelightvision.LLResult;
@@ -139,12 +139,15 @@ public class LA extends LinearOpMode {
 
             telemetry.addLine("LA COMPLETE");
             telemetry.update();
-
-        } finally {
+/*
+        } finally
+            {
             stopAll();
             limelight.stop();
+
         }
-    }
+    }}
+
 
 
     // HARDWARE INITIALIZATION
@@ -607,3 +610,5 @@ public class LA extends LinearOpMode {
         }
     }
 }
+
+ */
