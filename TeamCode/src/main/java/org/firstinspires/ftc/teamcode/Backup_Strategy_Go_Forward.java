@@ -16,7 +16,7 @@ public class Backup_Strategy_Go_Forward extends LinearOpMode
         robot.initialize(true);
 
         // Wait for driver to press start
-        telemetry.addData(">", "Touch play to run Auto please! :D :/ :P :3 :) ");
+        telemetry.addData(">", "Hey Guys! It's me, Flowery! Press Start to Play! jarona");
         telemetry.update();
 
         waitForStart();
@@ -28,7 +28,7 @@ public class Backup_Strategy_Go_Forward extends LinearOpMode
             // Note, this example takes more than 30 seconds to execute, so turn OFF the auto timer.
             telemetry.addData(">", "forward");
             telemetry.update();
-            robot.drive(  7, 0.60, 0.25);
+            robot.drive(  10, 0.60, 0.25);
 
             telemetry.addData(">", "pause");
             telemetry.update();
