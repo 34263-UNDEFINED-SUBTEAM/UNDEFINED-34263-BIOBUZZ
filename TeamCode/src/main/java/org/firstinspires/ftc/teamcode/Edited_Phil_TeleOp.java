@@ -119,15 +119,17 @@ public class Edited_Phil_TeleOp extends LinearOpMode
 
             double turretPower = 0;
 
-            if (gamepad2.right_bumper) {
+            if (gamepad2.dpad_right) {
                 turretPower = -0.5;
-            } else {
+            }
+            else {
                 turretPower = 0;
             }
 
-            if (gamepad2.left_bumper) {
+            if (gamepad2.dpad_left) {
                 turretPower = 0.5;
-            } else {
+            }
+            else {
                 turretPower = 0;
             }
 
