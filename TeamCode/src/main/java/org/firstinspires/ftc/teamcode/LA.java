@@ -73,7 +73,7 @@ public class LA extends LinearOpMode {
     // SHOOTER SETTINGS
     // =========================================
 
-    private static final double SHOOTER_POWER = 0.48;
+    private static final double SHOOTER_POWER = 0.49;
     private static final double TRANSITION_POWER = -1.0;
 
     private static final long SHOOTER_TIME_MS = 20000;
@@ -83,7 +83,7 @@ public class LA extends LinearOpMode {
     // AUTONOMOUS DISTANCES
     // =========================================
 
-    private static final double FIRST_DRIVE_INCHES = 117.6;
+    private static final double FIRST_DRIVE_INCHES = 96.0;
     private static final double FINAL_DRIVE_INCHES = 72.0;
     private static final double TURN_LEFT_DEGREES = 90.0;
 
@@ -97,10 +97,10 @@ public class LA extends LinearOpMode {
         initializeHardware();
 
         telemetry.addLine("LA READY");
-        telemetry.addLine("Shooter: 48% for 20 seconds");
+        telemetry.addLine("Shooter: 49% for 20 seconds");
         telemetry.addLine("Transition starts after 8 seconds");
         telemetry.addLine("Drive power limit: 75%");
-        telemetry.addLine("First drive: 9.8 feet");
+        telemetry.addLine("First drive: 8 feet");
         telemetry.addLine("Turn: 90 degrees left");
         telemetry.addLine("Final drive: 6 feet");
         telemetry.addLine("Waiting for start");
@@ -126,14 +126,14 @@ public class LA extends LinearOpMode {
 
             sleep(300);
 
-            // STEP 2: DRIVE FORWARD 9.8 FEET
+            // STEP 2: DRIVE FORWARD 8 FEET
 
-            telemetry.addLine("DRIVING FORWARD 117.6 INCHES");
+            telemetry.addLine("DRIVING FORWARD 96 INCHES");
             telemetry.update();
 
             if (!driveForward(FIRST_DRIVE_INCHES)) {
                 reportFailure(
-                        "117.6-inch drive failed or safety limit reached"
+                        "96-inch drive failed or safety limit reached"
                 );
                 return;
             }
@@ -282,7 +282,7 @@ public class LA extends LinearOpMode {
             telemetry.addLine("SHOOTER SEQUENCE RUNNING");
 
             telemetry.addData(
-                    "Shooter power", "48 percent");
+                    "Shooter power", "49 percent");
 
             telemetry.addData(
                     "Shooter elapsed",
