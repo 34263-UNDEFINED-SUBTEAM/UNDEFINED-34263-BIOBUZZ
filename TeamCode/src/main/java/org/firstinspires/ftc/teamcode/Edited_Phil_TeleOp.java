@@ -32,7 +32,7 @@ public class Edited_Phil_TeleOp extends LinearOpMode
     // local parameters
     ElapsedTime stopTime   = new ElapsedTime();  // Use for timeouts.
     boolean autoHeading    = false; // used to indicate when heading should be locked.
- // Create an instance of the sensor
+    // Create an instance of the sensor
 
     // get an instance of the "Robot" class.
 
@@ -65,19 +65,19 @@ public class Edited_Phil_TeleOp extends LinearOpMode
 
             // read joystick values and scale according to limits set at top of this file
             double drive  = gamepad1.left_stick_y * SAFE_DRIVE_SPEED;      //  Fwd/back on left stick
-            double strafe = (gamepad1.right_trigger - gamepad1.left_trigger) * SAFE_STRAFE_SPEED;
-            double yaw    = -gamepad1.left_stick_x * SAFE_YAW_SPEED;       //  Rotate on right stick
+            double strafe = 0;
+            double yaw    = (gamepad1.left_trigger - gamepad1.right_trigger) * SAFE_YAW_SPEED;       //  Rotate on right stick
             double intake = gamepad1.right_stick_x; // intake
 
             //  OR... For special conditions, Use the DPAD to make pure original motions
-            if (gamepad1.right_trigger_pressed) {
-                strafe = SAFE_STRAFE_SPEED / 2.0;
-            } else if (gamepad1.left_trigger_pressed) {
-                strafe = -SAFE_STRAFE_SPEED / 2.0;
+            if (gamepad1.left_bumper) {
+                strafe = SAFE_STRAFE_SPEED;
+            } else if (gamepad1.right_bumper) {
+                strafe = -SAFE_STRAFE_SPEED;
             } else if (gamepad1.left_stick_y > 0.2) {
-                drive = -SAFE_DRIVE_SPEED / 2.0;
+                drive = -SAFE_DRIVE_SPEED;
             } else if (gamepad1.left_stick_y < -0.2) {
-                drive = SAFE_STRAFE_SPEED / 2.0;
+                drive = SAFE_STRAFE_SPEED;
             }
 
             // This is where we heep the robot heading locked so it doesn't turn while driving or strafing in a straight line.
@@ -105,11 +105,11 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             double intakePower = -gamepad1.right_stick_y;
             if (Math.abs(intakePower) < 0.05) {
                 if (Math.abs(intakePower) < 0.01) {
-                intakePower = 0.0;
+                    intakePower = 0.0;
                 } else if (Math.abs(intakePower) < 0.02) {
                     intakePower = 0.02;
                 } else if (Math.abs(intakePower) < 0.03) {
-                    intakePower = 0.05;
+                    intakePower = 0.035;
                 } else if (Math.abs(intakePower) < 0.04) {
                     intakePower = 0.07;
                 }
@@ -118,63 +118,69 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             robot.setIntakePower(intakePower);
             telemetry.addData("Intake", intakePower);
 
-            double turretPower = -gamepad2.right_stick_x;
-            if (Math.abs(turretPower) < 0.05) {
-                if (Math.abs(turretPower) < 0.01) {
-                    turretPower = 0.09;
-                }
-                if (Math.abs(turretPower) < 0.02) {
-                    turretPower = 0.02;
-                }
-                if (Math.abs(turretPower) < 0.03) {
-                    turretPower = 0.05;
-                }
-                if (Math.abs(turretPower) < 0.04) {
-                    turretPower = 0.07;
-                }
+            double turretPower = 0;
+/*
+            if (gamepad2.dpad_right) {
+                turretPower = -0.5;
             }
+            else {
+                turretPower = 0;
+            }
+
+            if (gamepad2.dpad_left) {
+                turretPower = 0.5;
+            }
+            else {
+                turretPower = 0;
+            }
+*/
 
             robot.setTurretPowerGuys(turretPower);
             telemetry.addData("Turret", turretPower);
 
-            boolean shootBoth = true;
-            if (gamepad2.left_stick_y < 0.7) {
-
-                shootBoth = false;
-
+            if (gamepad2.left_stick_y < -0.5) {
+                robot.shootPollen(0.5);
+            } else {
+                robot.shootPollen(0);
             }
-            if (shootBoth) {
-
-                robot.shootBothPollenAndNectarGuys(1);
-
+            if (gamepad2.right_stick_y < -0.5) {
+                robot.shootNectar(0.32);
+            } else {
+                robot.shootNectar(0);
             }
-            else {
-
-                robot.shootBothPollenAndNectarGuys(0);
-
-              }
 
 
-            if (gamepad2.right_trigger_pressed) {
-                robot.setPollenPower(1.0);
+
+            if (gamepad2.left_trigger > 0.5) {
+                robot.setPollenTransition(-1.0);
             }
             else {
-                robot.setPollenPower(0.0);
+                robot.setPollenTransition(0.0);
             }
 
-            if (gamepad2.left_trigger_pressed) {
-                robot.setNectarPower(1.0);
+            if (gamepad2.right_trigger > 0.5) {
+                robot.setNectarTransition(-1.0);
             }
             else {
-                robot.setNectarPower(0.0);
+                robot.setNectarTransition(0.0);
             }
 
-            if (gamepad1.circleWasPressed()) {
+            if (gamepad1.circle) {
                 robot.setServoPower(1.0);
             }
             else {
                 robot.setServoPower(0.0);
             }
+
+            telemetry.addData("G2 Right Stick X", gamepad2.right_stick_x);
+            telemetry.addData("G2 Left Stick Y", gamepad2.left_stick_y);
+
+            telemetry.addData("G2 Right Trigger", gamepad2.right_trigger);
+            telemetry.addData("G2 Left Trigger", gamepad2.left_trigger);
+
+            telemetry.addData("Turret Power", turretPower);
+
+            telemetry.update();
 
             // If the robot has just been sitting here for a while, make heading setpoint track any gyro drift to prevent rotating.
             if ((drive == 0) && (strafe == 0) && (yaw == 0)) {

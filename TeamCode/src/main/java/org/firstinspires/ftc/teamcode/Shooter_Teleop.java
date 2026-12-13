@@ -131,28 +131,28 @@ public class Shooter_Teleop extends LinearOpMode
             }
             double turret_on = -gamepad2.left_stick_y;
             if (turret_on==0){
-                robot.shootBothPollenAndNectarGuys(0);
+                // robot.shootBothPollenAndNectarGuys(0);
                 telemetry.addData("Shooter",0);
             }
             else{
-                robot.shootBothPollenAndNectarGuys(turretPower);
+               // robot.shootBothPollenAndNectarGuys(turretPower);
                 telemetry.addData("Shooter", turretPower);
             }
 
 
 
             if (gamepad2.right_trigger_pressed) {
-                robot.setPollenPower(1.0);
+                robot.setPollenTransition(1.0);
             }
             else {
-                robot.setPollenPower(0.0);
+                robot.setPollenTransition(0.0);
             }
 
                 if (gamepad2.left_trigger_pressed) {
-                robot.setNectarPower(1);
+                robot.setNectarTransition(1);
             }
             else {
-                robot.setNectarPower(0);
+                robot.setNectarTransition(0);
             }
 
             if (gamepad1.circle) {
