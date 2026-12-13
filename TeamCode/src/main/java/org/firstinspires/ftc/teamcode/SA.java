@@ -1,4 +1,4 @@
-
+/*
 package org.firstinspires.ftc.teamcode;
 
 import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.hardwareMap;
@@ -349,3 +349,4 @@ public class ShootingAuto extends LinearOpMode {
         }
     }
 }
+*/
