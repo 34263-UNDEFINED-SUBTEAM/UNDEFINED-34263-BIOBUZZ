@@ -118,7 +118,7 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             telemetry.addData("Intake", intakePower);
 
             double turretPower = 0;
-
+/*
             if (gamepad2.dpad_right) {
                 turretPower = -0.5;
             }
@@ -132,6 +132,7 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             else {
                 turretPower = 0;
             }
+*/
 
             robot.setTurretPowerGuys(turretPower);
             telemetry.addData("Turret", turretPower);
