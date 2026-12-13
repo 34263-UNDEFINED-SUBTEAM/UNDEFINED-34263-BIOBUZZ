@@ -16,7 +16,7 @@ public class Backup_Strategy_Park_Right extends LinearOpMode
         robot.initialize(true);
 
         // Wait for driver to press start
-        telemetry.addData(">", "HEY [[VALUED CUSTOMER]] PRESS [Play] to STAR");
+        telemetry.addData(">", "HEY [[VALUED CUSTOMER]] PRESS [Play] to START FOR [[Free Robux]]");
         telemetry.update();
 
         waitForStart();
