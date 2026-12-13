@@ -137,12 +137,12 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             robot.setTurretPowerGuys(turretPower);
             telemetry.addData("Turret", turretPower);
 
-            if (gamepad2.left_stick_y > 0.5) {
+            if (gamepad2.left_stick_y < -0.5) {
                 robot.shootPollen(0.5);
             } else {
                 robot.shootPollen(0);
             }
-            if (gamepad2.right_stick_y > 0.5) {
+            if (gamepad2.right_stick_y < -0.5) {
                 robot.shootNectar(0.5);
             } else {
                 robot.shootNectar(0);
