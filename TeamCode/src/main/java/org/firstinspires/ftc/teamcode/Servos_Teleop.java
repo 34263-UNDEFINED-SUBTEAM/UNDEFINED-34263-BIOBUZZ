@@ -84,14 +84,14 @@ public class Servos_Teleop extends LinearOpMode
             robot.setTurretPowerGuys(turretPower);
             telemetry.addData("Turret", turretPower);
 
-            if (gamepad2.left_stick_x > 0.5) {
+            if (gamepad2.left_stick_y > 0.5) {
                 robot.shootPollen(0.32);
             } else if (gamepad2.left_stick_x < -0.5) {
                 robot.shootPollen(-0.32);
             } else {
                 robot.shootPollen(0);
             }
-            if (gamepad2.right_stick_x > 0.5) {
+            if (gamepad2.right_stick_y > 0.5) {
                 robot.shootNectar(0.32);
             } else if (gamepad2.right_stick_x < -0.5) {
                 robot.shootNectar(-0.32);
