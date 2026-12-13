@@ -1,21 +1,24 @@
 
 package org.firstinspires.ftc.teamcode;
 
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.IMU;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
+
+import java.util.List;
 
 @Autonomous(name = "LA", group = "Autonomous")
 public class LA extends LinearOpMode {
-
-    // =========================================
-    // HARDWARE
-    // =========================================
 
     private DcMotor frontLeft;
     private DcMotor frontRight;
@@ -23,82 +26,38 @@ public class LA extends LinearOpMode {
     private DcMotor backRight;
 
     private DcMotor pollenShooter;
+
     private CRServo pollenTransition;
+    private CRServo nectarTransition;
 
-    private GoBildaPinpointDriver pinpoint;
+    private IMU imu;
+    private Limelight3A limelight;
 
-    // =========================================
-    // ENCODER DRIVE SETTINGS
-    // =========================================
+    // Shooter and transition settings
+    private static final double SHOOTER_POWER = 0.75;
+    private static final double POLLEN_TRANSITION_POWER = 1.0;
+    private static final double NECTAR_TRANSITION_POWER = 1.0;
+    private static final long SHOOTING_TIME_MS = 10000;
 
-    private static final double TICKS_PER_INCH = 37.0;
+    // Limelight
+    private static final int LIMELIGHT_PIPELINE = 0;
+    private static final double MAX_RESULT_AGE_MS = 250.0;
 
-    private static final double DRIVE_POWER = 0.75;
-    private static final double DRIVE_TOLERANCE_INCHES = 0.5;
-    private static final double ENCODER_OVERRUN_MARGIN_INCHES = 1.5;
+    // Drive calibration
+    private static final double TICKS_PER_INCH = 41.81;
+    private static final double DRIVE_POWER = 0.25;
 
-    private static final double DRIVE_TIMEOUT_SECONDS = 30.0;
+    // Drive safety
+    private static final double DRIVE_TIMEOUT_BASE = 1.5;
+    private static final double DRIVE_TIMEOUT_PER_INCH = 0.125;
+    private static final long MOTOR_STALL_TIMEOUT_MS = 750;
 
-    private static final double DRIVE_KP = 0.035;
-    private static final double DRIVE_MIN_POWER = 0.12;
-
-    // Heading correction
-
-    private static final double HEADING_KP = 0.006;
-    private static final double MAX_HEADING_CORRECTION = 0.06;
-
-    // =========================================
-    // PINPOINT SETTINGS
-    // =========================================
-
-    private static final double X_OFFSET_MM = 0.0;
-    private static final double Y_OFFSET_MM = 0.0;
-
-    // =========================================
-    // TURN SETTINGS
-    // =========================================
-
-    private static final double TURN_KP = 0.008;
-    private static final double TURN_MIN_POWER = 0.08;
+    // IMU turning
     private static final double TURN_MAX_POWER = 0.18;
-    private static final double TURN_TOLERANCE = 2.0;
-    private static final double TURN_TIMEOUT_SECONDS = 8.0;
-
-    // =========================================
-    // SHOOTER SETTINGS
-    // =========================================
-
-    private static final double SHOOTER_POWER = 0.50;
-    private static final double TRANSITION_POWER = -1.0;
-
-    private static final long SHOOTER_TIME_MS = 15000;
-    private static final long TRANSITION_DELAY_MS = 8000;
-
-    // =========================================
-    // AUTONOMOUS DISTANCES
-    // =========================================
-
-    private static final double FIRST_DRIVE_INCHES = 122.4;
-    private static final double FINAL_DRIVE_INCHES = 54.0;
-    private static final double TURN_LEFT_DEGREES = 90.0;
-
-    // =========================================
-    // DIAGNOSTICS
-    // =========================================
-
-    private String lastDriveStopReason = "NOT STARTED";
-    private String lastTurnStopReason = "NOT STARTED";
-
-    private double lastDriveTarget = 0.0;
-    private double lastDriveDistance = 0.0;
-
-    private double lastTurnStart = 0.0;
-    private double lastTurnEnd = 0.0;
-    private double lastTurnError = 0.0;
-
-    // =========================================
-    // MAIN AUTONOMOUS
-    // =========================================
+    private static final double TURN_MIN_POWER = 0.10;
+    private static final double TURN_KP = 0.008;
+    private static final double TURN_TOLERANCE_DEG = 2.0;
+    private static final double TURN_TIMEOUT_SECONDS = 6.0;
 
     @Override
     public void runOpMode() {
@@ -106,13 +65,12 @@ public class LA extends LinearOpMode {
         initializeHardware();
 
         telemetry.addLine("LA READY");
-        telemetry.addLine("Shooter: 50% for 15 seconds");
-        telemetry.addLine("Transition: starts after 8 seconds");
-        telemetry.addLine("First drive: 10.2 feet");
-        telemetry.addLine("Turn: 90 degrees left");
-        telemetry.addLine("Final drive: 4.5 feet");
-        telemetry.addLine("Encoder conversion: 37 ticks/inch");
-        telemetry.addLine("Maximum drive power: 75%");
+        telemetry.addLine("Pinpoint disabled - using Control Hub IMU");
+        telemetry.addLine("1. Shooter and transitions for 10 seconds");
+        telemetry.addLine("2. Drive forward 132 inches");
+        telemetry.addLine("3. Turn left 90 degrees");
+        telemetry.addLine("4. Drive forward 24 inches");
+        telemetry.addLine("Limelight does not control movement");
         telemetry.update();
 
         waitForStart();
@@ -124,98 +82,92 @@ public class LA extends LinearOpMode {
 
         try {
 
-            // STEP 1: SHOOTERS
+            // STEP 1: RUN ALL THREE MECHANISMS FOR 10 SECONDS
 
-            telemetry.addLine("STEP 1: SHOOTERS");
+            telemetry.addLine("RUNNING SHOOTER AND TRANSITIONS");
             telemetry.update();
 
-            runShooterSequence();
-
-            if (!opModeIsActive()) return;
-
-            sleep(300);
-
-            // STEP 2: DRIVE 10.2 FEET
-
-            telemetry.addLine("STEP 2: FIRST DRIVE");
-            telemetry.update();
-
-            if (!driveForward(FIRST_DRIVE_INCHES)) {
-                reportFailure("FIRST DRIVE FAILED");
+            if (!runShootingMechanisms()) {
                 return;
             }
 
+            sleep(250);
+
             if (!opModeIsActive()) return;
 
-            sleep(300);
 
-            // STEP 3: TURN LEFT 90 DEGREES
+            // STEP 2: DRIVE FORWARD 11 FEET
 
-            telemetry.addLine("STEP 3: TURN LEFT");
+            telemetry.addLine("DRIVING FORWARD 132 INCHES");
             telemetry.update();
 
-            if (!turnLeft(TURN_LEFT_DEGREES)) {
-                reportFailure("90 DEGREE TURN FAILED");
+            if (!driveDistance(132.0)) {
+                reportFailure("132-inch drive failed");
                 return;
             }
 
+            sleep(250);
+
             if (!opModeIsActive()) return;
 
-            sleep(300);
 
-            // STEP 4: FINAL PARKING DRIVE
+            // STEP 3: TURN LEFT 90 DEGREES USING IMU
 
-            telemetry.addLine("STEP 4: PARKING DRIVE");
+            telemetry.addLine("TURNING LEFT 90 DEGREES");
             telemetry.update();
 
-            if (!driveForward(FINAL_DRIVE_INCHES)) {
-                reportFailure("FINAL PARKING DRIVE FAILED");
+            if (!turnLeft(90.0)) {
+                reportFailure("90-degree IMU turn failed");
                 return;
             }
 
+            sleep(250);
+
             if (!opModeIsActive()) return;
 
-            // STEP 5: COMPLETE
+
+            // STEP 4: DRIVE FORWARD 2 FEET
+
+            telemetry.addLine("DRIVING FORWARD 24 INCHES");
+            telemetry.update();
+
+            if (!driveDistance(24.0)) {
+                reportFailure("24-inch drive failed");
+                return;
+            }
 
             stopAll();
 
-            telemetry.addLine("AUTONOMOUS COMPLETE");
-            telemetry.addLine("PARKING FINISHED");
+            telemetry.addLine("LA COMPLETE");
             telemetry.update();
 
         } finally {
             stopAll();
+            limelight.stop();
         }
     }
 
-    // =========================================
-    // INITIALIZE HARDWARE
-    // =========================================
+
+    // HARDWARE INITIALIZATION
 
     private void initializeHardware() {
 
-        frontLeft = hardwareMap.get(
-                DcMotor.class, "front_left_drive");
+        frontLeft = hardwareMap.get(DcMotor.class, "front_left_drive");
+        frontRight = hardwareMap.get(DcMotor.class, "front_right_drive");
+        backLeft = hardwareMap.get(DcMotor.class, "back_left_drive");
+        backRight = hardwareMap.get(DcMotor.class, "back_right_drive");
 
-        frontRight = hardwareMap.get(
-                DcMotor.class, "front_right_drive");
+        pollenShooter = hardwareMap.get(DcMotor.class, "pollen_shooter");
 
-        backLeft = hardwareMap.get(
-                DcMotor.class, "back_left_drive");
+        pollenTransition = hardwareMap.get(CRServo.class, "pollen_transition");
+        nectarTransition = hardwareMap.get(CRServo.class, "nectar_transition");
 
-        backRight = hardwareMap.get(
-                DcMotor.class, "back_right_drive");
+        imu = hardwareMap.get(IMU.class, "imu");
 
-        pollenShooter = hardwareMap.get(
-                DcMotor.class, "pollen_shooter");
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
 
-        pollenTransition = hardwareMap.get(
-                CRServo.class, "pollen_transition");
 
-        pinpoint = hardwareMap.get(
-                GoBildaPinpointDriver.class, "pinpoint");
-
-        // Motor directions
+        // DRIVE MOTOR DIRECTIONS
 
         frontLeft.setDirection(DcMotor.Direction.REVERSE);
         backLeft.setDirection(DcMotor.Direction.REVERSE);
@@ -223,426 +175,306 @@ public class LA extends LinearOpMode {
         frontRight.setDirection(DcMotor.Direction.FORWARD);
         backRight.setDirection(DcMotor.Direction.FORWARD);
 
-        // Drive motor braking
-
         setDriveZeroPowerBehavior();
-
-        // Reset drive encoders
-
-        setDriveMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         setDriveMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        // Shooter
 
-        pollenShooter.setZeroPowerBehavior(
-                DcMotor.ZeroPowerBehavior.BRAKE);
+        // SHOOTER AND TRANSITIONS
 
         pollenShooter.setPower(0);
+        pollenShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
         pollenTransition.setPower(0);
+        nectarTransition.setPower(0);
 
-        // Pinpoint configuration
 
-        pinpoint.setOffsets(
-                X_OFFSET_MM,
-                Y_OFFSET_MM,
-                DistanceUnit.MM);
+        // CONTROL HUB IMU
+        // Hub mounting: Logo RIGHT, USB UP
 
-        pinpoint.setEncoderResolution(
-                GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+        RevHubOrientationOnRobot orientation =
+                new RevHubOrientationOnRobot(
+                        RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
+                        RevHubOrientationOnRobot.UsbFacingDirection.UP
+                );
 
-        pinpoint.setEncoderDirections(
-                GoBildaPinpointDriver.EncoderDirection.FORWARD,
-                GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        imu.initialize(new IMU.Parameters(orientation));
+        imu.resetYaw();
 
-        pinpoint.resetPosAndIMU();
 
-        for (int i = 0; i < 25; i++) {
-            pinpoint.update();
-            sleep(20);
-        }
+        // LIMELIGHT
+
+        limelight.pipelineSwitch(LIMELIGHT_PIPELINE);
+        limelight.start();
 
         stopAll();
     }
 
-    // =========================================
-    // SHOOTER SEQUENCE
-    // =========================================
 
-    private void runShooterSequence() {
+    // RUN SHOOTER AND BOTH TRANSITIONS FOR 10 SECONDS
+
+    private boolean runShootingMechanisms() {
 
         long startTime = System.currentTimeMillis();
 
-        boolean transitionStarted = false;
-
         pollenShooter.setPower(SHOOTER_POWER);
-        pollenTransition.setPower(0);
+        pollenTransition.setPower(POLLEN_TRANSITION_POWER);
+        nectarTransition.setPower(NECTAR_TRANSITION_POWER);
 
-        while (opModeIsActive()
-                && System.currentTimeMillis() - startTime
-                < SHOOTER_TIME_MS) {
+        while (opModeIsActive()) {
 
-            long elapsed =
-                    System.currentTimeMillis() - startTime;
+            long elapsed = System.currentTimeMillis() - startTime;
 
-            if (!transitionStarted
-                    && elapsed >= TRANSITION_DELAY_MS) {
-
-                pollenTransition.setPower(TRANSITION_POWER);
-                transitionStarted = true;
+            if (elapsed >= SHOOTING_TIME_MS) {
+                break;
             }
 
-            telemetry.addLine("SHOOTER SEQUENCE");
+            telemetry.addLine("SHOOTING");
+            telemetry.addData("Shooter power", "75 percent");
+            telemetry.addData("Pollen transition", "Running");
+            telemetry.addData("Nectar transition", "Running");
 
             telemetry.addData(
-                    "Shooter power", "50 percent");
+                    "Time remaining",
+                    "%.1f seconds",
+                    (SHOOTING_TIME_MS - elapsed) / 1000.0
+            );
 
-            telemetry.addData(
-                    "Elapsed", "%.1f / 15 seconds",
-                    elapsed / 1000.0);
-
-            telemetry.addData(
-                    "Transition",
-                    transitionStarted ? "RUNNING" : "WAITING");
+            addLimelightTelemetry();
 
             telemetry.update();
 
             idle();
         }
 
-        stopShooting();
+        stopShootingMechanisms();
 
-        telemetry.addLine("SHOOTERS STOPPED");
-        telemetry.update();
+        return opModeIsActive();
     }
 
-    private void stopShooting() {
+
+    // APRILTAG DETECTION
+
+    private boolean hasAprilTag() {
+
+        LLResult result = limelight.getLatestResult();
+
+        if (result == null || !result.isValid()) {
+            return false;
+        }
+
+        if (limelight.getTimeSinceLastUpdate() > MAX_RESULT_AGE_MS) {
+            return false;
+        }
+
+        List<LLResultTypes.FiducialResult> fiducials =
+                result.getFiducialResults();
+
+        return fiducials != null && !fiducials.isEmpty();
+    }
+
+
+    private void addLimelightTelemetry() {
+
+        LLResult result = limelight.getLatestResult();
+
+        boolean visible = hasAprilTag();
+
+        telemetry.addData(
+                "Limelight",
+                visible ? "AprilTag detected" : "No AprilTag"
+        );
+
+        if (visible && result != null) {
+            telemetry.addData(
+                    "AprilTags found",
+                    result.getFiducialResults().size()
+            );
+        }
+    }
+
+
+    // SHOOTER AND TRANSITION CONTROL
+
+    private void stopShootingMechanisms() {
+
         pollenShooter.setPower(0);
         pollenTransition.setPower(0);
+        nectarTransition.setPower(0);
     }
 
-    // =========================================
-    // ENCODER DISTANCE CALCULATION
-    // =========================================
 
-    private double getAverageEncoderTravel(
-            int startFL,
-            int startFR,
-            int startBL,
-            int startBR) {
+    // ENCODER-BASED DRIVE
+    // Positive inches = forward
+    // Negative inches = reverse
 
-        double fl = Math.abs(
-                frontLeft.getCurrentPosition() - startFL);
+    private boolean driveDistance(double inches) {
 
-        double fr = Math.abs(
-                frontRight.getCurrentPosition() - startFR);
+        if (inches == 0) {
+            stopDrive();
+            return true;
+        }
 
-        double bl = Math.abs(
-                backLeft.getCurrentPosition() - startBL);
+        DcMotor[] motors = getDriveMotors();
 
-        double br = Math.abs(
-                backRight.getCurrentPosition() - startBR);
+        int targetTicks = (int) Math.round(inches * TICKS_PER_INCH);
 
-        return (fl + fr + bl + br) / 4.0;
-    }
-
-    // =========================================
-    // ENCODER-BASED FORWARD DRIVE
-    // =========================================
-
-    private boolean driveForward(double targetInches) {
-
-        int startFL = frontLeft.getCurrentPosition();
-        int startFR = frontRight.getCurrentPosition();
-        int startBL = backLeft.getCurrentPosition();
-        int startBR = backRight.getCurrentPosition();
-
-        pinpoint.update();
-
-        double startHeading =
-                pinpoint.getHeading(AngleUnit.DEGREES);
-
-        double targetTicks =
-                targetInches * TICKS_PER_INCH;
-
-        double toleranceTicks =
-                DRIVE_TOLERANCE_INCHES * TICKS_PER_INCH;
-
-        double overrunTicks =
-                (targetInches + ENCODER_OVERRUN_MARGIN_INCHES)
-                        * TICKS_PER_INCH;
+        int[] lastPositions = new int[4];
+        long[] lastProgressTimes = new long[4];
 
         long startTime = System.currentTimeMillis();
 
-        int settledLoops = 0;
+        double timeoutSeconds =
+                DRIVE_TIMEOUT_BASE + Math.abs(inches) * DRIVE_TIMEOUT_PER_INCH;
 
-        boolean reachedTarget = false;
+        for (int i = 0; i < motors.length; i++) {
 
-        String stopReason = "INTERRUPTED";
+            int current = motors[i].getCurrentPosition();
 
-        double traveledTicks = 0.0;
-        double traveledInches = 0.0;
+            motors[i].setTargetPosition(current + targetTicks);
 
-        lastDriveTarget = targetInches;
-        lastDriveStopReason = "RUNNING";
+            lastPositions[i] = current;
+            lastProgressTimes[i] = startTime;
 
-        while (opModeIsActive()) {
+            motors[i].setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        }
 
-            traveledTicks = getAverageEncoderTravel(
-                    startFL,
-                    startFR,
-                    startBL,
-                    startBR
+        for (DcMotor motor : motors) {
+            motor.setPower(DRIVE_POWER);
+        }
+
+        boolean successful = false;
+
+        while (opModeIsActive() && anyMotorBusy(motors)) {
+
+            long now = System.currentTimeMillis();
+
+            double elapsed = (now - startTime) / 1000.0;
+
+            if (elapsed >= timeoutSeconds) {
+                telemetry.addLine("DRIVE TIMEOUT - STOPPING");
+                telemetry.update();
+                break;
+            }
+
+            boolean stalled = false;
+
+            for (int i = 0; i < motors.length; i++) {
+
+                int current = motors[i].getCurrentPosition();
+
+                if (Math.abs(current - lastPositions[i]) >= 2) {
+
+                    lastPositions[i] = current;
+                    lastProgressTimes[i] = now;
+
+                } else if (motors[i].isBusy()
+                        && now - lastProgressTimes[i] > MOTOR_STALL_TIMEOUT_MS) {
+
+                    stalled = true;
+                }
+            }
+
+            if (stalled) {
+                telemetry.addLine("MOTOR STALL DETECTED - STOPPING");
+                telemetry.update();
+                break;
+            }
+
+            telemetry.addData("Drive distance", "%.1f inches", inches);
+            telemetry.addData("Target ticks", targetTicks);
+
+            telemetry.addData("FL position", motors[0].getCurrentPosition());
+            telemetry.addData("FR position", motors[1].getCurrentPosition());
+            telemetry.addData("BL position", motors[2].getCurrentPosition());
+            telemetry.addData("BR position", motors[3].getCurrentPosition());
+
+            telemetry.addData(
+                    "Elapsed",
+                    "%.2f / %.2f seconds",
+                    elapsed,
+                    timeoutSeconds
             );
 
-            traveledInches =
-                    traveledTicks / TICKS_PER_INCH;
-
-            double remainingTicks =
-                    targetTicks - traveledTicks;
-
-            double remainingInches =
-                    remainingTicks / TICKS_PER_INCH;
-
-            double elapsed =
-                    (System.currentTimeMillis() - startTime) / 1000.0;
-
-            // Overrun protection
-
-            if (traveledTicks >= overrunTicks) {
-                stopReason = "ENCODER OVERRUN";
-                break;
-            }
-
-            // Target reached
-
-            if (remainingTicks <= toleranceTicks) {
-
-                stopDrive();
-
-                settledLoops++;
-
-                if (settledLoops >= 3) {
-                    reachedTarget = true;
-                    stopReason = "ENCODER TARGET REACHED";
-                    break;
-                }
-
-            } else {
-
-                settledLoops = 0;
-
-                // Proportional drive power
-
-                double power = Math.min(
-                        DRIVE_POWER,
-                        remainingInches * DRIVE_KP
-                );
-
-                power = Math.max(
-                        DRIVE_MIN_POWER,
-                        power
-                );
-
-                // Heading correction relative to this drive's start
-
-                pinpoint.update();
-
-                double currentHeading =
-                        pinpoint.getHeading(AngleUnit.DEGREES);
-
-                double headingError =
-                        normalizeDegrees(currentHeading - startHeading);
-
-                double correction = clip(
-                        headingError * HEADING_KP,
-                        -MAX_HEADING_CORRECTION,
-                        MAX_HEADING_CORRECTION
-                );
-
-                setDrivePower(
-                        power + correction,
-                        power - correction,
-                        power + correction,
-                        power - correction
-                );
-            }
-
-            // Timeout protection
-
-            if (elapsed >= DRIVE_TIMEOUT_SECONDS) {
-                stopReason = "DRIVE TIMEOUT";
-                break;
-            }
-
-            // Telemetry
-
-            telemetry.addLine("ENCODER DRIVE");
-
-            telemetry.addData(
-                    "Target", "%.2f inches", targetInches);
-
-            telemetry.addData(
-                    "Travel", "%.2f inches", traveledInches);
-
-            telemetry.addData(
-                    "Remaining", "%.2f inches", remainingInches);
-
-            telemetry.addData(
-                    "Encoder ticks", "%.0f / %.0f",
-                    traveledTicks, targetTicks);
-
-            telemetry.addData(
-                    "Ticks per inch", "%.1f", TICKS_PER_INCH);
-
-            telemetry.addData(
-                    "Heading error", "%.2f degrees",
-                    normalizeDegrees(
-                            pinpoint.getHeading(AngleUnit.DEGREES)
-                                    - startHeading));
-
-            telemetry.addData(
-                    "Drive power ceiling", "75 percent");
-
-            telemetry.addData(
-                    "Elapsed", "%.1f seconds", elapsed);
-
-            telemetry.addData(
-                    "Status", stopReason);
+            addLimelightTelemetry();
 
             telemetry.update();
 
             idle();
+        }
+
+        if (opModeIsActive() && !anyMotorBusy(motors)) {
+            successful = true;
         }
 
         stopDrive();
+        setDriveMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        // Final encoder reading
-
-        traveledTicks = getAverageEncoderTravel(
-                startFL,
-                startFR,
-                startBL,
-                startBR
-        );
-
-        traveledInches =
-                traveledTicks / TICKS_PER_INCH;
-
-        lastDriveDistance = traveledInches;
-        lastDriveStopReason = stopReason;
-
-        telemetry.addLine("DRIVE FINISHED");
-
-        telemetry.addData(
-                "Stop reason", stopReason);
-
-        telemetry.addData(
-                "Requested distance", "%.2f inches", targetInches);
-
-        telemetry.addData(
-                "Measured distance", "%.2f inches", traveledInches);
-
-        telemetry.addData(
-                "Encoder ticks", "%.0f", traveledTicks);
-
-        telemetry.update();
-
-        return reachedTarget && opModeIsActive();
+        return successful;
     }
 
-    // =========================================
-    // TURN LEFT
-    // =========================================
+
+    // IMU-BASED LEFT TURN
 
     private boolean turnLeft(double degrees) {
 
-        pinpoint.update();
+        imu.resetYaw();
 
-        double startHeading =
-                pinpoint.getHeading(AngleUnit.DEGREES);
+        double targetHeading = degrees;
 
-        double targetHeading =
-                normalizeDegrees(startHeading + degrees);
-
-        long startTime = System.currentTimeMillis();
+        double startTime = getRuntime();
 
         int settledLoops = 0;
 
-        double currentHeading = startHeading;
-        double error = degrees;
-
-        lastTurnStart = startHeading;
-        lastTurnStopReason = "RUNNING";
-
         while (opModeIsActive()) {
 
-            pinpoint.update();
+            YawPitchRollAngles angles = imu.getRobotYawPitchRollAngles();
 
-            currentHeading =
-                    pinpoint.getHeading(AngleUnit.DEGREES);
+            double currentHeading = angles.getYaw(AngleUnit.DEGREES);
 
-            error = normalizeDegrees(
-                    targetHeading - currentHeading);
+            double error = normalizeDegrees(targetHeading - currentHeading);
 
-            if (Math.abs(error) <= TURN_TOLERANCE) {
-
-                stopDrive();
+            if (Math.abs(error) <= TURN_TOLERANCE_DEG) {
 
                 settledLoops++;
+                stopDrive();
 
                 if (settledLoops >= 5) {
-
-                    lastTurnEnd = currentHeading;
-                    lastTurnError = error;
-                    lastTurnStopReason = "TURN COMPLETE";
-
                     return true;
                 }
 
             } else {
-
                 settledLoops = 0;
-
-                double power = clip(
-                        Math.abs(error) * TURN_KP,
-                        TURN_MIN_POWER,
-                        TURN_MAX_POWER
-                );
-
-                power *= Math.signum(error);
-
-                setDrivePower(
-                        -power,
-                        power,
-                        -power,
-                        power
-                );
             }
 
-            double elapsed =
-                    (System.currentTimeMillis() - startTime) / 1000.0;
-
-            if (elapsed >= TURN_TIMEOUT_SECONDS) {
-                lastTurnStopReason = "TURN TIMEOUT";
-                break;
+            if (getRuntime() - startTime > TURN_TIMEOUT_SECONDS) {
+                stopDrive();
+                return false;
             }
 
-            telemetry.addLine("TURNING LEFT");
+            double turnPower = clip(
+                    error * TURN_KP,
+                    -TURN_MAX_POWER,
+                    TURN_MAX_POWER
+            );
 
-            telemetry.addData(
-                    "Start heading", "%.2f", startHeading);
+            if (Math.abs(error) > TURN_TOLERANCE_DEG
+                    && Math.abs(turnPower) < TURN_MIN_POWER) {
 
-            telemetry.addData(
-                    "Target heading", "%.2f", targetHeading);
+                turnPower = Math.signum(error) * TURN_MIN_POWER;
+            }
 
-            telemetry.addData(
-                    "Current heading", "%.2f", currentHeading);
+            setDrivePower(
+                    -turnPower,
+                    turnPower,
+                    -turnPower,
+                    turnPower
+            );
 
-            telemetry.addData(
-                    "Turn error", "%.2f", error);
+            telemetry.addData("Target heading", "%.2f", targetHeading);
+            telemetry.addData("Current heading", "%.2f", currentHeading);
+            telemetry.addData("Turn error", "%.2f", error);
 
-            telemetry.addData(
-                    "Elapsed", "%.1f seconds", elapsed);
+            addLimelightTelemetry();
 
             telemetry.update();
 
@@ -650,21 +482,52 @@ public class LA extends LinearOpMode {
         }
 
         stopDrive();
+        return false;
+    }
 
-        pinpoint.update();
 
-        lastTurnEnd =
-                pinpoint.getHeading(AngleUnit.DEGREES);
+    // DRIVE HELPERS
 
-        lastTurnError = normalizeDegrees(
-                targetHeading - lastTurnEnd);
+    private DcMotor[] getDriveMotors() {
+
+        return new DcMotor[]{
+                frontLeft,
+                frontRight,
+                backLeft,
+                backRight
+        };
+    }
+
+
+    private boolean anyMotorBusy(DcMotor[] motors) {
+
+        for (DcMotor motor : motors) {
+            if (motor.isBusy()) {
+                return true;
+            }
+        }
 
         return false;
     }
 
-    // =========================================
-    // MOTOR POWER HELPERS
-    // =========================================
+
+    private void setDriveMode(DcMotor.RunMode mode) {
+
+        frontLeft.setMode(mode);
+        frontRight.setMode(mode);
+        backLeft.setMode(mode);
+        backRight.setMode(mode);
+    }
+
+
+    private void setDriveZeroPowerBehavior() {
+
+        frontLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        frontRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+    }
+
 
     private void setDrivePower(
             double fl,
@@ -686,6 +549,39 @@ public class LA extends LinearOpMode {
         backRight.setPower(br / max);
     }
 
+
+    private double normalizeDegrees(double angle) {
+
+        while (angle > 180.0) {
+            angle -= 360.0;
+        }
+
+        while (angle < -180.0) {
+            angle += 360.0;
+        }
+
+        return angle;
+    }
+
+
+    private double clip(double value, double min, double max) {
+
+        return Math.max(min, Math.min(max, value));
+    }
+
+
+    // STOP AND FAILURE HANDLING
+
+    private void reportFailure(String message) {
+
+        stopAll();
+
+        telemetry.addLine(message);
+        telemetry.addLine("All mechanisms stopped.");
+        telemetry.update();
+    }
+
+
     private void stopDrive() {
 
         frontLeft.setPower(0);
@@ -694,28 +590,6 @@ public class LA extends LinearOpMode {
         backRight.setPower(0);
     }
 
-    private void setDriveMode(DcMotor.RunMode mode) {
-
-        frontLeft.setMode(mode);
-        frontRight.setMode(mode);
-        backLeft.setMode(mode);
-        backRight.setMode(mode);
-    }
-
-    private void setDriveZeroPowerBehavior() {
-
-        frontLeft.setZeroPowerBehavior(
-                DcMotor.ZeroPowerBehavior.BRAKE);
-
-        frontRight.setZeroPowerBehavior(
-                DcMotor.ZeroPowerBehavior.BRAKE);
-
-        backLeft.setZeroPowerBehavior(
-                DcMotor.ZeroPowerBehavior.BRAKE);
-
-        backRight.setZeroPowerBehavior(
-                DcMotor.ZeroPowerBehavior.BRAKE);
-    }
 
     private void stopAll() {
 
@@ -728,75 +602,9 @@ public class LA extends LinearOpMode {
         if (pollenTransition != null) {
             pollenTransition.setPower(0);
         }
-    }
 
-    // =========================================
-    // MATH HELPERS
-    // =========================================
-
-    private double normalizeDegrees(double angle) {
-
-        while (angle > 180) {
-            angle -= 360;
+        if (nectarTransition != null) {
+            nectarTransition.setPower(0);
         }
-
-        while (angle < -180) {
-            angle += 360;
-        }
-
-        return angle;
-    }
-
-    private double clip(
-            double value,
-            double min,
-            double max) {
-
-        return Math.max(min, Math.min(max, value));
-    }
-
-    // =========================================
-    // FAILURE REPORTING
-    // =========================================
-
-    private void reportFailure(String message) {
-
-        stopAll();
-
-        while (opModeIsActive()) {
-
-            telemetry.addLine("AUTONOMOUS STOPPED");
-
-            telemetry.addData("Failure", message);
-
-            telemetry.addData(
-                    "Drive status", lastDriveStopReason);
-
-            telemetry.addData(
-                    "Drive target", "%.2f inches", lastDriveTarget);
-
-            telemetry.addData(
-                    "Drive measured", "%.2f inches", lastDriveDistance);
-
-            telemetry.addData(
-                    "Turn status", lastTurnStopReason);
-
-            telemetry.addData(
-                    "Turn start", "%.2f", lastTurnStart);
-
-            telemetry.addData(
-                    "Turn end", "%.2f", lastTurnEnd);
-
-            telemetry.addData(
-                    "Turn error", "%.2f", lastTurnError);
-
-            telemetry.addLine("All motors stopped.");
-
-            telemetry.update();
-
-            idle();
-        }
-
-        stopAll();
     }
 }

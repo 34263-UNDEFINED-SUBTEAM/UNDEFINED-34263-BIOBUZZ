@@ -39,8 +39,8 @@ public class OA_Refined extends LinearOpMode {
     // SHOOTER SETTINGS
     private static final double SHOOTER_POWER = 1.0;
 
-    // CR SERVO SETTINGS
-    // Positive power is the assumed forward direction.
+     //CR SERVO SETTINGS
+    //Positive power is the assumed forward direction.
     // Reverse the sign if a servo spins in the wrong direction.
     private static final double POLLEN_TRANSITION_POWER = 1.0;
     private static final double NECTAR_TRANSITION_POWER = 1.0;
@@ -92,8 +92,7 @@ public class OA_Refined extends LinearOpMode {
         try {
 
 
-            // STEP 1: SHOOT WHILE APRILTAG IS VISIBLE
-            // Accumulate 2 seconds of actual visible-tag time.
+            // Step1: Accumulate 2 seconds of actual visible-tag time.
 
 
 
@@ -122,7 +121,7 @@ public class OA_Refined extends LinearOpMode {
 
             if (!opModeIsActive()) return;
 
-            // STEP 1: FORWARD 72 INCHES
+            // STEP 2 FORWARD 72 INCHES
 
             telemetry.addLine("DRIVING FORWARD 48 INCHES");
             telemetry.update();
