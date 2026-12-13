@@ -28,37 +28,12 @@ public class LA extends LinearOpMode {
     private GoBildaPinpointDriver pinpoint;
 
     // =========================================
-    // DIAGNOSTICS
-    // =========================================
-
-    private String lastDriveStopReason = "NOT STARTED";
-    private String lastTurnStopReason = "NOT ATTEMPTED";
-
-    private double lastDrivePinpointInches = 0.0;
-    private double lastDriveEncoderInches = 0.0;
-    private double lastDriveTargetInches = 0.0;
-    private double lastDriveStartX = 0.0;
-    private double lastDriveEndX = 0.0;
-
-    private double lastTurnStartHeading = 0.0;
-    private double lastTurnEndHeading = 0.0;
-    private double lastTurnError = 0.0;
-
-    // =========================================
     // DRIVE SETTINGS
     // =========================================
 
-    private static final double TICKS_PER_INCH = 37.0;
-    private static final double ENCODER_SAFETY_TICKS_PER_INCH = 37.0;
-
     private static final double DRIVE_POWER = 0.75;
-
-    // Pinpoint target acceptance tolerance
-    private static final double DRIVE_TOLERANCE = 1.5;
-
-    // Encoder safety allowance
-    private static final double DRIVE_SAFETY_MARGIN = 1.2;
-
+    private static final double DRIVE_TOLERANCE = 0.5;
+    private static final double DRIVE_OVERRUN_MARGIN = 2.0;
     private static final double DRIVE_TIMEOUT_SECONDS = 25.0;
 
     // =========================================
@@ -67,6 +42,10 @@ public class LA extends LinearOpMode {
 
     private static final double X_OFFSET_MM = 0.0;
     private static final double Y_OFFSET_MM = 0.0;
+
+    // =========================================
+    // TURN SETTINGS
+    // =========================================
 
     private static final double TURN_KP = 0.008;
     private static final double TURN_MIN_POWER = 0.08;
@@ -93,6 +72,22 @@ public class LA extends LinearOpMode {
     private static final double TURN_LEFT_DEGREES = 90.0;
 
     // =========================================
+    // DIAGNOSTICS
+    // =========================================
+
+    private String lastDriveStopReason = "NOT STARTED";
+    private String lastTurnStopReason = "NOT STARTED";
+
+    private double lastDriveTarget = 0.0;
+    private double lastDriveDistance = 0.0;
+    private double lastDriveStartX = 0.0;
+    private double lastDriveEndX = 0.0;
+
+    private double lastTurnStart = 0.0;
+    private double lastTurnEnd = 0.0;
+    private double lastTurnError = 0.0;
+
+    // =========================================
     // MAIN AUTONOMOUS
     // =========================================
 
@@ -102,13 +97,12 @@ public class LA extends LinearOpMode {
         initializeHardware();
 
         telemetry.addLine("LA READY");
-        telemetry.addLine("Shooter: 49% for 15 seconds");
-        telemetry.addLine("Transition starts after 8 seconds");
+        telemetry.addLine("Shooter: 49% / 15 seconds");
+        telemetry.addLine("Transition: starts at 8 seconds");
         telemetry.addLine("First drive: 9.8 feet");
         telemetry.addLine("Turn: 90 degrees left");
         telemetry.addLine("Final drive: 6 feet");
-        telemetry.addLine("Drive power limit: 75%");
-        telemetry.addLine("Encoder conversion: 37.0");
+        telemetry.addLine("Drive power: maximum 75%");
         telemetry.update();
 
         waitForStart();
@@ -120,9 +114,9 @@ public class LA extends LinearOpMode {
 
         try {
 
-            // STEP 1: SHOOTER SEQUENCE
+            // STEP 1: SHOOTERS
 
-            telemetry.addLine("STARTING SHOOTER SEQUENCE");
+            telemetry.addLine("STARTING SHOOTERS");
             telemetry.update();
 
             runShooterSequence();
@@ -131,13 +125,13 @@ public class LA extends LinearOpMode {
 
             sleep(300);
 
-            // STEP 2: DRIVE FORWARD 9.8 FEET
+            // STEP 2: FIRST DRIVE
 
-            telemetry.addLine("DRIVING FORWARD 9.8 FEET");
+            telemetry.addLine("DRIVING 9.8 FEET");
             telemetry.update();
 
             if (!driveForward(FIRST_DRIVE_INCHES)) {
-                reportFailure("First 9.8-foot drive failed");
+                reportFailure("First drive failed");
                 return;
             }
 
@@ -145,13 +139,13 @@ public class LA extends LinearOpMode {
 
             sleep(300);
 
-            // STEP 3: TURN LEFT 90 DEGREES
+            // STEP 3: TURN LEFT
 
             telemetry.addLine("TURNING LEFT 90 DEGREES");
             telemetry.update();
 
             if (!turnLeft(TURN_LEFT_DEGREES)) {
-                reportFailure("90-degree turn failed");
+                reportFailure("Turn failed");
                 return;
             }
 
@@ -159,13 +153,13 @@ public class LA extends LinearOpMode {
 
             sleep(300);
 
-            // STEP 4: DRIVE FORWARD 6 FEET
+            // STEP 4: PARKING DRIVE
 
-            telemetry.addLine("DRIVING FORWARD 6 FEET");
+            telemetry.addLine("DRIVING 6 FEET TO PARK");
             telemetry.update();
 
             if (!driveForward(FINAL_DRIVE_INCHES)) {
-                reportFailure("Final 6-foot drive failed");
+                reportFailure("Final parking drive failed");
                 return;
             }
 
@@ -173,8 +167,8 @@ public class LA extends LinearOpMode {
 
             stopAll();
 
-            telemetry.addLine("LA AUTONOMOUS COMPLETE");
-            telemetry.addLine("Parking sequence finished");
+            telemetry.addLine("AUTONOMOUS COMPLETE");
+            telemetry.addLine("PARKING FINISHED");
             telemetry.update();
 
         } finally {
@@ -183,7 +177,7 @@ public class LA extends LinearOpMode {
     }
 
     // =========================================
-    // HARDWARE INITIALIZATION
+    // INITIALIZE HARDWARE
     // =========================================
 
     private void initializeHardware() {
@@ -250,8 +244,6 @@ public class LA extends LinearOpMode {
 
     // =========================================
     // SHOOTER SEQUENCE
-    // Total duration: 15 seconds
-    // Transition begins at 8 seconds
     // =========================================
 
     private void runShooterSequence() {
@@ -267,27 +259,24 @@ public class LA extends LinearOpMode {
                 && System.currentTimeMillis() - startTime
                 < SHOOTER_TIME_MS) {
 
-            long elapsedMs =
+            long elapsed =
                     System.currentTimeMillis() - startTime;
 
-            double elapsedSeconds = elapsedMs / 1000.0;
-
             if (!transitionStarted
-                    && elapsedMs >= TRANSITION_DELAY_MS) {
+                    && elapsed >= TRANSITION_DELAY_MS) {
 
                 pollenTransition.setPower(TRANSITION_POWER);
                 transitionStarted = true;
             }
 
-            telemetry.addLine("SHOOTER SEQUENCE RUNNING");
+            telemetry.addLine("SHOOTER SEQUENCE");
 
             telemetry.addData(
                     "Shooter power", "49 percent");
 
             telemetry.addData(
-                    "Elapsed",
-                    "%.1f / 15 seconds",
-                    elapsedSeconds);
+                    "Elapsed", "%.1f / 15 seconds",
+                    elapsed / 1000.0);
 
             telemetry.addData(
                     "Transition",
@@ -300,7 +289,7 @@ public class LA extends LinearOpMode {
 
         stopShooting();
 
-        telemetry.addLine("SHOOTER SEQUENCE COMPLETE");
+        telemetry.addLine("SHOOTERS STOPPED");
         telemetry.update();
     }
 
@@ -310,7 +299,8 @@ public class LA extends LinearOpMode {
     }
 
     // =========================================
-    // PINPOINT DRIVE
+    // PINPOINT DRIVE CONTROLLER
+    // No encoder-based failure gate
     // =========================================
 
     private boolean driveForward(double targetInches) {
@@ -320,26 +310,20 @@ public class LA extends LinearOpMode {
         double startX =
                 pinpoint.getPosX(DistanceUnit.INCH);
 
-        int[] startTicks = getEncoderPositions();
-
         long startTime = System.currentTimeMillis();
 
         int settledLoops = 0;
 
         boolean reachedTarget = false;
 
-        String stopReason = "DRIVE INTERRUPTED";
+        String stopReason = "INTERRUPTED";
 
-        double traveledByPinpoint = 0.0;
-        double traveledByEncoders = 0.0;
         double currentX = startX;
+        double traveled = 0.0;
 
-        double maximumAllowedDistance =
-                targetInches + DRIVE_SAFETY_MARGIN;
-
-        lastDriveTargetInches = targetInches;
+        lastDriveTarget = targetInches;
         lastDriveStartX = startX;
-        lastDriveStopReason = "DRIVE RUNNING";
+        lastDriveStopReason = "RUNNING";
 
         while (opModeIsActive()) {
 
@@ -348,18 +332,14 @@ public class LA extends LinearOpMode {
             currentX =
                     pinpoint.getPosX(DistanceUnit.INCH);
 
-            traveledByPinpoint = currentX - startX;
+            traveled = currentX - startX;
 
-            traveledByEncoders =
-                    getAverageEncoderTravel(startTicks);
-
-            double remaining =
-                    targetInches - traveledByPinpoint;
+            double remaining = targetInches - traveled;
 
             double elapsed =
                     (System.currentTimeMillis() - startTime) / 1000.0;
 
-            // FIRST: ACCEPT PINPOINT TARGET COMPLETION
+            // TARGET REACHED
 
             if (Math.abs(remaining) <= DRIVE_TOLERANCE) {
 
@@ -370,7 +350,7 @@ public class LA extends LinearOpMode {
                 if (settledLoops >= 5) {
 
                     reachedTarget = true;
-                    stopReason = "PINPOINT TARGET REACHED";
+                    stopReason = "TARGET REACHED";
                     break;
                 }
 
@@ -378,57 +358,15 @@ public class LA extends LinearOpMode {
 
                 settledLoops = 0;
 
-                // SECOND: CHECK ENCODER SAFETY
+                // OVERRUN PROTECTION
 
-                if (traveledByEncoders >= maximumAllowedDistance) {
+                if (traveled >= targetInches + DRIVE_OVERRUN_MARGIN) {
 
-                    stopDrive();
-
-                    // Recheck Pinpoint after stopping.
-                    // If it confirms the robot is close to its
-                    // target, accept the drive as completed.
-
-                    for (int i = 0; i < 5; i++) {
-                        pinpoint.update();
-                        sleep(20);
-                    }
-
-                    currentX =
-                            pinpoint.getPosX(DistanceUnit.INCH);
-
-                    traveledByPinpoint = currentX - startX;
-
-                    remaining =
-                            targetInches - traveledByPinpoint;
-
-                    traveledByEncoders =
-                            getAverageEncoderTravel(startTicks);
-
-                    if (Math.abs(remaining) <= DRIVE_TOLERANCE) {
-
-                        reachedTarget = true;
-                        stopReason =
-                                "TARGET CONFIRMED AFTER ENCODER STOP";
-
-                    } else {
-
-                        stopReason =
-                                "ENCODER SAFETY LIMIT REACHED";
-                    }
-
+                    stopReason = "DISTANCE OVERRUN";
                     break;
                 }
 
-                // THIRD: PINPOINT OVERRUN SAFETY
-
-                if (traveledByPinpoint >= maximumAllowedDistance) {
-
-                    stopReason =
-                            "PINPOINT SAFETY LIMIT REACHED";
-                    break;
-                }
-
-                // FOURTH: DRIVE TOWARD TARGET
+                // DRIVE POWER CONTROL
 
                 double power = Math.min(
                         DRIVE_POWER,
@@ -440,17 +378,17 @@ public class LA extends LinearOpMode {
                 double heading =
                         pinpoint.getHeading(AngleUnit.DEGREES);
 
-                double headingCorrection = clip(
+                double correction = clip(
                         -heading * 0.006,
                         -0.06,
                         0.06
                 );
 
                 setDrivePower(
-                        power - headingCorrection,
-                        power + headingCorrection,
-                        power - headingCorrection,
-                        power + headingCorrection
+                        power - correction,
+                        power + correction,
+                        power - correction,
+                        power + correction
                 );
             }
 
@@ -460,30 +398,24 @@ public class LA extends LinearOpMode {
                 break;
             }
 
-            telemetry.addLine("DRIVE DIAGNOSTICS");
+            telemetry.addLine("PINPOINT DRIVE");
 
             telemetry.addData(
-                    "Target (in)", "%.2f", targetInches);
+                    "Target", "%.2f inches", targetInches);
 
             telemetry.addData(
-                    "Pinpoint distance",
-                    "%.2f", traveledByPinpoint);
+                    "Distance traveled", "%.2f inches", traveled);
 
             telemetry.addData(
-                    "Encoder distance",
-                    "%.2f", traveledByEncoders);
-
-            telemetry.addData(
-                    "Remaining",
-                    "%.2f", remaining);
-
-            telemetry.addData(
-                    "Drive power limit", "75 percent");
+                    "Remaining", "%.2f inches", remaining);
 
             telemetry.addData(
                     "Heading",
-                    "%.2f",
+                    "%.2f degrees",
                     pinpoint.getHeading(AngleUnit.DEGREES));
+
+            telemetry.addData(
+                    "Power ceiling", "75 percent");
 
             telemetry.addData(
                     "Elapsed", "%.1f seconds", elapsed);
@@ -503,30 +435,21 @@ public class LA extends LinearOpMode {
         lastDriveEndX =
                 pinpoint.getPosX(DistanceUnit.INCH);
 
-        lastDrivePinpointInches =
+        lastDriveDistance =
                 lastDriveEndX - startX;
-
-        lastDriveEncoderInches =
-                getAverageEncoderTravel(startTicks);
 
         lastDriveStopReason = stopReason;
 
-        telemetry.addLine("DRIVE STEP FINISHED");
+        telemetry.addLine("DRIVE COMPLETE");
 
         telemetry.addData(
-                "Stop reason", lastDriveStopReason);
+                "Stop reason", stopReason);
 
         telemetry.addData(
-                "Requested distance",
-                "%.2f inches", targetInches);
+                "Requested", "%.2f inches", targetInches);
 
         telemetry.addData(
-                "Pinpoint distance",
-                "%.2f inches", lastDrivePinpointInches);
-
-        telemetry.addData(
-                "Encoder distance",
-                "%.2f inches", lastDriveEncoderInches);
+                "Measured", "%.2f inches", lastDriveDistance);
 
         telemetry.update();
 
@@ -534,38 +457,7 @@ public class LA extends LinearOpMode {
     }
 
     // =========================================
-    // ENCODER HELPERS
-    // =========================================
-
-    private int[] getEncoderPositions() {
-
-        return new int[] {
-                frontLeft.getCurrentPosition(),
-                frontRight.getCurrentPosition(),
-                backLeft.getCurrentPosition(),
-                backRight.getCurrentPosition()
-        };
-    }
-
-    private double getAverageEncoderTravel(int[] startingTicks) {
-
-        int[] currentTicks = getEncoderPositions();
-
-        double total = 0.0;
-
-        for (int i = 0; i < 4; i++) {
-
-            total += Math.abs(
-                    currentTicks[i] - startingTicks[i]);
-        }
-
-        double averageTicks = total / 4.0;
-
-        return averageTicks / ENCODER_SAFETY_TICKS_PER_INCH;
-    }
-
-    // =========================================
-    // LEFT TURN
+    // TURN LEFT
     // =========================================
 
     private boolean turnLeft(double degrees) {
@@ -575,20 +467,17 @@ public class LA extends LinearOpMode {
         double startHeading =
                 pinpoint.getHeading(AngleUnit.DEGREES);
 
-        double targetHeading =
-                startHeading + degrees;
+        double targetHeading = startHeading + degrees;
 
         long startTime = System.currentTimeMillis();
 
         int settledLoops = 0;
 
-        String stopReason = "TURN INTERRUPTED";
-
         double currentHeading = startHeading;
         double error = degrees;
 
-        lastTurnStartHeading = startHeading;
-        lastTurnStopReason = "TURN RUNNING";
+        lastTurnStart = startHeading;
+        lastTurnStopReason = "RUNNING";
 
         while (opModeIsActive()) {
 
@@ -602,17 +491,15 @@ public class LA extends LinearOpMode {
 
             if (Math.abs(error) <= TURN_TOLERANCE) {
 
-                settledLoops++;
-
                 stopDrive();
+
+                settledLoops++;
 
                 if (settledLoops >= 5) {
 
-                    stopReason = "TURN TARGET REACHED";
-
-                    lastTurnEndHeading = currentHeading;
+                    lastTurnEnd = currentHeading;
                     lastTurnError = error;
-                    lastTurnStopReason = stopReason;
+                    lastTurnStopReason = "TURN COMPLETE";
 
                     return true;
                 }
@@ -621,19 +508,19 @@ public class LA extends LinearOpMode {
 
                 settledLoops = 0;
 
-                double turnPower = clip(
+                double power = clip(
                         Math.abs(error) * TURN_KP,
                         TURN_MIN_POWER,
                         TURN_MAX_POWER
                 );
 
-                turnPower *= Math.signum(error);
+                power *= Math.signum(error);
 
                 setDrivePower(
-                        -turnPower,
-                        turnPower,
-                        -turnPower,
-                        turnPower
+                        -power,
+                        power,
+                        -power,
+                        power
                 );
             }
 
@@ -642,11 +529,11 @@ public class LA extends LinearOpMode {
 
             if (elapsed >= TURN_TIMEOUT) {
 
-                stopReason = "TURN TIMEOUT";
+                lastTurnStopReason = "TURN TIMEOUT";
                 break;
             }
 
-            telemetry.addLine("TURN DIAGNOSTICS");
+            telemetry.addLine("TURNING");
 
             telemetry.addData(
                     "Start heading", "%.2f", startHeading);
@@ -658,10 +545,7 @@ public class LA extends LinearOpMode {
                     "Current heading", "%.2f", currentHeading);
 
             telemetry.addData(
-                    "Turn error", "%.2f", error);
-
-            telemetry.addData(
-                    "Elapsed", "%.1f seconds", elapsed);
+                    "Error", "%.2f", error);
 
             telemetry.update();
 
@@ -672,13 +556,11 @@ public class LA extends LinearOpMode {
 
         pinpoint.update();
 
-        lastTurnEndHeading =
+        lastTurnEnd =
                 pinpoint.getHeading(AngleUnit.DEGREES);
 
         lastTurnError = normalizeDegrees(
-                targetHeading - lastTurnEndHeading);
-
-        lastTurnStopReason = stopReason;
+                targetHeading - lastTurnEnd);
 
         return false;
     }
@@ -786,45 +668,32 @@ public class LA extends LinearOpMode {
 
         while (opModeIsActive()) {
 
-            telemetry.addLine(
-                    "LA AUTONOMOUS STOPPED - DIAGNOSTICS");
+            telemetry.addLine("AUTONOMOUS STOPPED");
 
             telemetry.addData("Failure", message);
 
             telemetry.addData(
-                    "Last drive stop reason",
-                    lastDriveStopReason);
+                    "Last drive status", lastDriveStopReason);
 
             telemetry.addData(
-                    "Requested drive",
-                    "%.2f inches", lastDriveTargetInches);
+                    "Drive target", "%.2f inches", lastDriveTarget);
 
             telemetry.addData(
-                    "Pinpoint measured",
-                    "%.2f inches", lastDrivePinpointInches);
+                    "Drive measured", "%.2f inches", lastDriveDistance);
 
             telemetry.addData(
-                    "Encoder measured",
-                    "%.2f inches", lastDriveEncoderInches);
+                    "Turn status", lastTurnStopReason);
 
             telemetry.addData(
-                    "Last turn status",
-                    lastTurnStopReason);
+                    "Turn start", "%.2f", lastTurnStart);
 
             telemetry.addData(
-                    "Turn start heading",
-                    "%.2f", lastTurnStartHeading);
+                    "Turn end", "%.2f", lastTurnEnd);
 
             telemetry.addData(
-                    "Turn end heading",
-                    "%.2f", lastTurnEndHeading);
+                    "Turn error", "%.2f", lastTurnError);
 
-            telemetry.addData(
-                    "Turn error",
-                    "%.2f", lastTurnError);
-
-            telemetry.addLine(
-                    "Motors stopped. Press STOP to return to INIT.");
+            telemetry.addLine("All motors stopped.");
 
             telemetry.update();
 
