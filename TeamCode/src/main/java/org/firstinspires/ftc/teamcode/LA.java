@@ -49,7 +49,7 @@ public class LA extends LinearOpMode {
     // =========================================
 
     private static final double TICKS_PER_INCH = 37.0;
-    private static final double ENCODER_SAFETY_TICKS_PER_INCH = 41.81;
+    private static final double ENCODER_SAFETY_TICKS_PER_INCH = 37.0;
 
     private static final double DRIVE_POWER = 0.75;
     private static final double DRIVE_TOLERANCE = 0.5;
