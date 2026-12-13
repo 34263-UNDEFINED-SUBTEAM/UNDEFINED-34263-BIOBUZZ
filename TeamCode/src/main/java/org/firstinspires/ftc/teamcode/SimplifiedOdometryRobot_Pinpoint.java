@@ -255,8 +255,10 @@ public class SimplifiedOdometryRobot_Pinpoint {
         return true;  // do this so this function can be included in the condition for a while loop to keep values fresh.
     }
 
-    public void shootBothPollenAndNectarGuys(double power) {
+    public void shootPollen(double power) {
         pollenShooter.setPower(power);
+    }
+    public void shootNectar(double power) {
         nectarShooter.setPower(-power);
     }
 

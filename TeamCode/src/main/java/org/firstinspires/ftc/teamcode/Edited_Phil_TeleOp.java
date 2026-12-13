@@ -117,8 +117,19 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             robot.setIntakePower(intakePower);
             telemetry.addData("Intake", intakePower);
 
-            double turretPower = -gamepad2.right_stick_x;
+            double turretPower = 0;
 
+            if (gamepad2.right_bumper) {
+                turretPower = 0.5;
+            } else {
+                turretPower = 0;
+            }
+
+            if (gamepad2.left_bumper) {
+                turretPower = -0.5;
+            } else {
+                turretPower = 0;
+            }
 
             if (turretPower > 0.05) {
                 turretPower = -0.4;
@@ -131,22 +142,21 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             robot.setTurretPowerGuys(turretPower);
             telemetry.addData("Turret", turretPower);
 
-            boolean shootBoth = true;
-            if (gamepad2.left_stick_y > -0.7) {
-
-                shootBoth = false;
-
+            if (gamepad2.left_stick_x > 0.5) {
+                robot.shootPollen(0.32);
+            } else if (gamepad2.left_stick_x < -0.5) {
+                robot.shootPollen(-0.32);
+            } else {
+                robot.shootPollen(0);
             }
-            if (shootBoth) {
-
-                robot.shootBothPollenAndNectarGuys(0.32);
-
+            if (gamepad2.right_stick_x > 0.5) {
+                robot.shootNectar(0.32);
+            } else if (gamepad2.right_stick_x < -0.5) {
+                robot.shootNectar(-0.32);
+            } else {
+                robot.shootNectar(0);
             }
-            else {
 
-                robot.shootBothPollenAndNectarGuys(0);
-
-            }
 
 
             if (gamepad2.left_trigger > 0.5) {
