@@ -132,9 +132,8 @@ public class LA extends LinearOpMode {
             telemetry.update();
 
             if (!driveDistance(24.0)) {
-                reportFailure("24-inch drive failed");
+                reportFailure("23-inch drive failed");
                 return;
-            }
 
             stopAll();
 

@@ -63,7 +63,7 @@ public class Edited_Phil_TeleOp extends LinearOpMode
                 robot.resetOdometry();
             }
 
-            // read joystick values and scale according to limits set at top of this file
+            // read joystick value and scale according to limits set at top of this file
             double drive  = gamepad1.left_stick_y * SAFE_DRIVE_SPEED;      //  Fwd/back on left stick
             double strafe = 0;
             double yaw    = (gamepad1.left_trigger - gamepad1.right_trigger) * SAFE_YAW_SPEED;       //  Rotate on right stick
