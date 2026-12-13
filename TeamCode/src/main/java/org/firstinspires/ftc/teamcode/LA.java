@@ -42,7 +42,8 @@ public class LA extends LinearOpMode {
     private static final double DRIVE_KP = 0.035;
     private static final double DRIVE_MIN_POWER = 0.12;
 
-    // Heading correction while driving
+    // Heading correction
+
     private static final double HEADING_KP = 0.006;
     private static final double MAX_HEADING_CORRECTION = 0.06;
 
@@ -77,8 +78,8 @@ public class LA extends LinearOpMode {
     // AUTONOMOUS DISTANCES
     // =========================================
 
-    private static final double FIRST_DRIVE_INCHES = 117.6;
-    private static final double FINAL_DRIVE_INCHES = 72.0;
+    private static final double FIRST_DRIVE_INCHES = 122.4;
+    private static final double FINAL_DRIVE_INCHES = 54.0;
     private static final double TURN_LEFT_DEGREES = 90.0;
 
     // =========================================
@@ -107,9 +108,9 @@ public class LA extends LinearOpMode {
         telemetry.addLine("LA READY");
         telemetry.addLine("Shooter: 50% for 15 seconds");
         telemetry.addLine("Transition: starts after 8 seconds");
-        telemetry.addLine("First drive: 9.8 feet");
+        telemetry.addLine("First drive: 10.2 feet");
         telemetry.addLine("Turn: 90 degrees left");
-        telemetry.addLine("Final drive: 6 feet");
+        telemetry.addLine("Final drive: 4.5 feet");
         telemetry.addLine("Encoder conversion: 37 ticks/inch");
         telemetry.addLine("Maximum drive power: 75%");
         telemetry.update();
@@ -134,7 +135,7 @@ public class LA extends LinearOpMode {
 
             sleep(300);
 
-            // STEP 2: DRIVE 9.8 FEET
+            // STEP 2: DRIVE 10.2 FEET
 
             telemetry.addLine("STEP 2: FIRST DRIVE");
             telemetry.update();
@@ -350,14 +351,10 @@ public class LA extends LinearOpMode {
 
     private boolean driveForward(double targetInches) {
 
-        // Record starting encoder positions
-
         int startFL = frontLeft.getCurrentPosition();
         int startFR = frontRight.getCurrentPosition();
         int startBL = backLeft.getCurrentPosition();
         int startBR = backRight.getCurrentPosition();
-
-        // Record starting heading for heading correction
 
         pinpoint.update();
 
@@ -390,8 +387,6 @@ public class LA extends LinearOpMode {
 
         while (opModeIsActive()) {
 
-            // Read encoder travel
-
             traveledTicks = getAverageEncoderTravel(
                     startFL,
                     startFR,
@@ -411,15 +406,14 @@ public class LA extends LinearOpMode {
             double elapsed =
                     (System.currentTimeMillis() - startTime) / 1000.0;
 
-            // Check for excessive overrun
+            // Overrun protection
 
             if (traveledTicks >= overrunTicks) {
-
                 stopReason = "ENCODER OVERRUN";
                 break;
             }
 
-            // Check whether target has been reached
+            // Target reached
 
             if (remainingTicks <= toleranceTicks) {
 
@@ -428,7 +422,6 @@ public class LA extends LinearOpMode {
                 settledLoops++;
 
                 if (settledLoops >= 3) {
-
                     reachedTarget = true;
                     stopReason = "ENCODER TARGET REACHED";
                     break;
@@ -438,7 +431,7 @@ public class LA extends LinearOpMode {
 
                 settledLoops = 0;
 
-                // Calculate drive power
+                // Proportional drive power
 
                 double power = Math.min(
                         DRIVE_POWER,
@@ -450,8 +443,7 @@ public class LA extends LinearOpMode {
                         power
                 );
 
-                // Correct heading relative to the start
-                // of THIS drive, not the original field heading.
+                // Heading correction relative to this drive's start
 
                 pinpoint.update();
 
@@ -467,8 +459,6 @@ public class LA extends LinearOpMode {
                         MAX_HEADING_CORRECTION
                 );
 
-                // Apply motor power
-
                 setDrivePower(
                         power + correction,
                         power - correction,
@@ -480,7 +470,6 @@ public class LA extends LinearOpMode {
             // Timeout protection
 
             if (elapsed >= DRIVE_TIMEOUT_SECONDS) {
-
                 stopReason = "DRIVE TIMEOUT";
                 break;
             }
@@ -634,7 +623,6 @@ public class LA extends LinearOpMode {
                     (System.currentTimeMillis() - startTime) / 1000.0;
 
             if (elapsed >= TURN_TIMEOUT_SECONDS) {
-
                 lastTurnStopReason = "TURN TIMEOUT";
                 break;
             }
