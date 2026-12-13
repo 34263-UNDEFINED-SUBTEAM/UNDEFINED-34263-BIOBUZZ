@@ -25,9 +25,13 @@ public class DA_Garden_Flower_Park extends LinearOpMode
             telemetry.update();
             robot.drive( 12, 0.60, 0.25);
 
+            sleep(500);
+
             telemetry.addData(">", "Turn");
             telemetry.update();
             robot.turnTo(90, 0.45, 0.5);
+
+            sleep(500);
 
             robot.setIntakePower(-1);
             telemetry.addData("Intake", -1);
@@ -37,23 +41,31 @@ public class DA_Garden_Flower_Park extends LinearOpMode
             telemetry.addData(">", "Pause");
             telemetry.update();
 
+            sleep(500);
+
             telemetry.addData(">", "Turn");
             telemetry.update();
             robot.turnTo(-180, 0.45, 0.5);
 
-            telemetry.addData(">", "forward");
+            sleep(500);
+
+            telemetry.addData("=<", "forward");
             telemetry.update();
             robot.drive( 48, 0.60, 0.25);
 
             robot.setServoPower(1.0);
             robot.setIntakePower(1);
+
             sleep(1000);
+
             robot.setServoPower(0.0);
             robot.setIntakePower(0);
 
             telemetry.addData(">", "forward");
             telemetry.update();
             robot.drive( 84, 0.60, 0.25);
+
+            sleep(500);
 
             telemetry.addData(">", "Finished");
             telemetry.update();
