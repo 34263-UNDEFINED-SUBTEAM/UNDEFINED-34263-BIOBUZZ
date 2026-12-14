@@ -5,6 +5,8 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 
 
@@ -34,6 +36,10 @@ public class Limelight_Auto_Detect_Hive extends LinearOpMode
         telemetry.addLine("5. Strafe left 5 inches");
         telemetry.addLine("Don't forget, the limelight does not control movement");
         telemetry.update();
+
+        ElapsedTime timeout = new ElapsedTime();
+        timeout.reset();
+        boolean actionTaken = false;
 
         robot.initialize(true);
 
@@ -105,7 +111,9 @@ public class Limelight_Auto_Detect_Hive extends LinearOpMode
                         sleep(400);
 
                         robot.strafe(6, 0.3, 0.25);
-
+                        sleep(400);
+                        telemetry.addData(">", "Finished");
+                        telemetry.update();
                     }
 
                     int targetId2 = 43; //CHANGE NUMBER
@@ -127,7 +135,9 @@ public class Limelight_Auto_Detect_Hive extends LinearOpMode
                         sleep(400);
 
                         robot.strafe(6, 0.3, 0.25);
-
+                        sleep(400);
+                        telemetry.addData(">", "Finished");
+                        telemetry.update();
                     }
                 }
 
@@ -135,7 +145,28 @@ public class Limelight_Auto_Detect_Hive extends LinearOpMode
 
                 telemetry.addLine(
                         "CONNECTED - NO TARGET DETECTED"
+
                 );
+
+            }
+
+            if (timeout.seconds() > 25) {
+
+                    telemetry.addData(">", "turn");
+                    telemetry.update();
+                    robot.turnTo(90, 0.5, 0.25);
+                    sleep(100);
+
+                    robot.drive(24, 0.5, 0.25);
+                    telemetry.addData(">", "move forward");
+                    telemetry.update();
+                    sleep(400);
+
+                    robot.strafe(6, 0.3, 0.25);
+                    sleep(400);
+                    telemetry.addData(">", "Hive never tipped - Finished");
+                    telemetry.update();
+
             }
 
     }
