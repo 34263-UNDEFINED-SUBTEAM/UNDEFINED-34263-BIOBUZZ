@@ -39,7 +39,6 @@ public class Limelight_Auto_Detect_Hive extends LinearOpMode
 
         ElapsedTime timeout = new ElapsedTime();
         timeout.reset();
-        boolean actionTaken = false;
 
         robot.initialize(true);
 
