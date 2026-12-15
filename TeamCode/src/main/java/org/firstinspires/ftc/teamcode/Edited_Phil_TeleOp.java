@@ -28,6 +28,7 @@ public class Edited_Phil_TeleOp extends LinearOpMode
     final double SAFE_YAW_SPEED     = 0.5 ; // Adjust this to your robot and your driver.  Slower usually means more accuracy.  Max value = 1.0
     final double HEADING_HOLD_TIME  = 8.0 ; // How long to hold heading once all driver input stops. (This Avoids effects of Gyro Drift)
 
+
     // local parameters
     ElapsedTime stopTime   = new ElapsedTime();  // Use for timeouts.
     boolean autoHeading    = false; // used to indicate when heading should be locked.
@@ -62,7 +63,7 @@ public class Edited_Phil_TeleOp extends LinearOpMode
                 robot.resetOdometry();
             }
 
-            // read joystick values and scale according to limits set at top of this file
+            // read joystick value and scale according to limits set at top of this file
             double drive  = gamepad1.left_stick_y * SAFE_DRIVE_SPEED;      //  Fwd/back on left stick
             double strafe = 0;
             double yaw    = (gamepad1.left_trigger - gamepad1.right_trigger) * SAFE_YAW_SPEED;       //  Rotate on right stick
@@ -143,12 +144,10 @@ public class Edited_Phil_TeleOp extends LinearOpMode
                 robot.shootPollen(0);
             }
             if (gamepad2.right_stick_y < -0.5) {
-                robot.shootNectar(0.5);
+                robot.shootNectar(0.32);
             } else {
                 robot.shootNectar(0);
             }
-
-
 
             if (gamepad2.left_trigger > 0.5) {
                 robot.setPollenTransition(-1.0);
