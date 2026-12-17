@@ -36,6 +36,8 @@ public class Edited_Phil_TeleOp extends LinearOpMode
 
     // get an instance of the "Robot" class.
 
+    double endGameStart;
+    boolean isEndGame;
 
     private SimplifiedOdometryRobot_Pinpoint robot = new SimplifiedOdometryRobot_Pinpoint(this);
 
@@ -47,7 +49,6 @@ public class Edited_Phil_TeleOp extends LinearOpMode
         // Wait for driver to press start
         while(opModeInInit()) {
             telemetry.addData(">", "Touch Play to drive");
-
             // Read and display sensor data
             robot.readSensors();
             telemetry.update();
@@ -55,6 +56,7 @@ public class Edited_Phil_TeleOp extends LinearOpMode
 
         while (opModeIsActive())
         {
+            endGameStart = getRuntime() + 90;
             robot.readSensors();
 
             // Allow the driver to reset the gyro by pressing both small gamepad buttons
@@ -179,6 +181,12 @@ public class Edited_Phil_TeleOp extends LinearOpMode
             telemetry.addData("Turret Power", turretPower);
 
             telemetry.update();
+
+            if (endGameStart >= getRuntime() && !isEndGame) {
+                gamepad1.rumbleBlips(3);
+                gamepad2.rumbleBlips(3);
+                isEndGame = true;
+            }
 
             // If the robot has just been sitting here for a while, make heading setpoint track any gyro drift to prevent rotating.
             if ((drive == 0) && (strafe == 0) && (yaw == 0)) {

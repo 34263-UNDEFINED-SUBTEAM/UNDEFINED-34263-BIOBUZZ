@@ -91,7 +91,7 @@ public class Limelight_Auto_Detect_Hive extends LinearOpMode
                 for (LLResultTypes.FiducialResult fiducial : fiducials) {
                     int id = fiducial.getFiducialId(); // The ID number of the fiducial
 
-                    int targetId = 42; //CHANGE NUMBER
+                    int targetId = 43; //CHANGE NUMBER
                     if (id == targetId) {
                         robot.shootPollen(0.5);
                         robot.setPollenTransition(1.0);
@@ -115,7 +115,7 @@ public class Limelight_Auto_Detect_Hive extends LinearOpMode
                         telemetry.update();
                     }
 
-                    int targetId2 = 43; //CHANGE NUMBER
+                    int targetId2 = 31; //CHANGE NUMBER
                     if (id == targetId2) {
                         robot.shootPollen(0.5);
                         robot.setPollenTransition(1.0);
